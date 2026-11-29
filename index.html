@@ -1201,9 +1201,14 @@
       if (!['super_admin', 'admin'].includes(currentDbRole)) throw new Error('Akun belum memiliki peran Super Admin atau Admin Operasional.');
       await loadPortalData();
       const isSuper = currentDbRole === 'super_admin';
+      let displayName = session.user.user_metadata?.full_name || '';
+      if (isSuper && (!displayName.trim() || displayName.trim().toLowerCase() === (session.user.email || '').toLowerCase())) {
+        const { data: profileUpdate, error: profileError } = await supabaseClient.auth.updateUser({ data: { full_name: 'Ari Nurul Bahri' } });
+        if (!profileError) displayName = profileUpdate.user?.user_metadata?.full_name || 'Ari Nurul Bahri';
+      }
       ui.currentUser = {
         id: session.user.id,
-        nama: session.user.user_metadata?.full_name || session.user.email,
+        nama: displayName || 'Nama belum diatur',
         email: session.user.email,
         jabatan: isSuper ? 'Super Admin' : 'Admin Operasional',
         role: isSuper ? 'administrator' : 'petugas'
@@ -1286,7 +1291,6 @@
 
       return `
         <div class="dashboard-screen" style="display:flex;flex-direction:column;gap:14px;">
-          <div class="card-soft-blue" style="font-size:11px;line-height:1.5;color:var(--deep-blue);padding:10px 12px;">Data portal terhubung ke Supabase. Gunakan fitur sesuai hak akses akun Anda.</div>
           <!-- Header Sapaan & Role Badge -->
           <div class="flex items-center justify-between gap-2">
             <div style="min-width:0;">
@@ -2059,6 +2063,14 @@
             </div>
           </div>
 
+          <button type="button" onclick="openEditProfileModal()" class="card" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;text-align:left;">
+            <span style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <span style="width:36px;height:36px;border-radius:10px;background:var(--blue-soft);color:var(--royal-blue);display:flex;align-items:center;justify-content:center;">${svgIcon('users',17)}</span>
+              <span><strong style="display:block;font-size:13px;">Nama Tampilan</strong><small style="display:block;color:var(--text-muted);font-size:11px;">Ubah nama yang muncul di sapaan portal</small></span>
+            </span>
+            ${svgIcon('chevronRight',16)}
+          </button>
+
           ${!isAdmin ? `
             <!-- Banner Pembatasan Hak Akses Petugas -->
             <div style="background:var(--amber-bg);border:1px solid var(--amber-border);border-radius:14px;padding:11px 13px;display:flex;align-items:flex-start;gap:9px;color:var(--amber-text);font-size:12px;">
@@ -2266,6 +2278,43 @@
           </div>
         </div>
       `;
+    }
+
+    function openEditProfileModal() {
+      openModal({
+        title: 'Ubah Nama Tampilan',
+        subtitle: 'Nama ini tampil pada sapaan Beranda dan profil akun.',
+        bodyHtml: `
+          <div class="form-group">
+            <label for="profileDisplayName" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px;">Nama Lengkap</label>
+            <input id="profileDisplayName" class="input-field" type="text" maxlength="80" autocomplete="name" value="${esc(ui.currentUser?.nama || '')}" placeholder="Masukkan nama lengkap">
+            <p style="font-size:11px;color:var(--text-muted);margin-top:6px;">Email login tidak berubah. Hak akses tetap mengikuti peran akun di database.</p>
+          </div>
+        `,
+        footerHtml: `
+          <button type="button" class="btn btn-primary" style="width:100%;" onclick="saveDisplayName()">Simpan Nama</button>
+        `
+      });
+    }
+
+    async function saveDisplayName() {
+      const input = document.getElementById('profileDisplayName');
+      const name = (input?.value || '').trim().replace(/\s+/g, ' ');
+      if (name.length < 3) { showToast('Masukkan nama lengkap minimal 3 karakter.'); input?.focus(); return; }
+      if (!supabaseClient) { showToast('Koneksi Supabase belum siap.'); return; }
+      const button = document.querySelector('#modalFooter button');
+      if (button) { button.disabled = true; button.textContent = 'Menyimpan...'; }
+      const { data, error } = await supabaseClient.auth.updateUser({ data: { full_name: name } });
+      if (error) {
+        if (button) { button.disabled = false; button.textContent = 'Simpan Nama'; }
+        showToast(`Nama gagal disimpan: ${error.message}`);
+        return;
+      }
+      ui.currentUser.nama = data.user?.user_metadata?.full_name || name;
+      if (appData.adminAccount) appData.adminAccount.nama = ui.currentUser.nama;
+      closeModal();
+      renderApp();
+      showToast('Nama tampilan berhasil diperbarui.', 'success');
     }
 
     // =========================================================================
