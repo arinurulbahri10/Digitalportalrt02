@@ -1083,7 +1083,7 @@
         fetchAllTableRows('periode_iuran', 'id,jenis_iuran_id,kode_periode,nama_periode,nominal,status_periode,tanggal_mulai,tanggal_akhir', 'tanggal_mulai', false),
         fetchAllTableRows('tagihan_iuran', 'id,periode_iuran_id,id_kk,nominal_tagihan,status_tagihan'),
         fetchAllTableRows('pembayaran_iuran', 'id,tagihan_iuran_id,tanggal_bayar,nominal_bayar,metode_pembayaran,status_pembayaran,nomor_bukti'),
-        fetchAllTableRows('pembayaran_iuran_batch', 'id,tanggal_bayar,total_nominal,metode_pembayaran,nomor_kwitansi,catatan,status_pembayaran,created_by'),
+        fetchAllTableRows('pembayaran_iuran_batch', 'id,tanggal_bayar,created_at,total_nominal,metode_pembayaran,nomor_kwitansi,catatan,status_pembayaran,created_by'),
         fetchAllTableRows('pembayaran_iuran_batch_detail', 'id,pembayaran_batch_id,tagihan_iuran_id,nominal_bayar,pembayaran_iuran_batch(status_pembayaran)'),
         fetchAllTableRows('kategori_kas'),
         Promise.resolve({ data: [], error: null }),
@@ -2976,16 +2976,20 @@ function syncSheet(ss, name, headers, rows) {
         return {name:fee.nama_iuran||'Iuran Warga',period:period.nama_periode||period.kode_periode||period.tanggal_mulai||'Periode iuran',amount:Number(d.nominal_bayar||0)};
       });
       const paidAt=new Date(batch.tanggal_bayar||new Date().toISOString());
+      const recordedAt=new Date(batch.created_at||batch.tanggal_bayar||new Date().toISOString());
+      const dateFmt={timeZone:'Asia/Jakarta',day:'numeric',month:'long',year:'numeric'};
+      const timeFmt={timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'};
       currentBatchReceipt={
         rt:appData.rtConfig.rtRw||'RT 02 / RW 03',
         area:[appData.rtConfig.kelurahan,appData.rtConfig.kecamatan,appData.rtConfig.kabupaten].filter(Boolean).join(', '),
         receipt:batch.nomor_kwitansi,
-        date:paidAt.toLocaleString('id-ID',{dateStyle:'long',timeStyle:'short'}),
+        date:paidAt.toLocaleDateString('id-ID',dateFmt),
+        recordedAt:`${recordedAt.toLocaleDateString('id-ID',dateFmt)} · ${recordedAt.toLocaleTimeString('id-ID',timeFmt)} WIB`,
         warga:warga?`${warga.blok} · ${warga.nama}`:'Warga RT',
         method:({tunai:'Tunai',transfer:'Transfer Bank',qris:'QRIS'})[batch.metode_pembayaran] || batch.metode_pembayaran || '—',
         total:Number(batch.total_nominal||0),
         rows,
-        officer:ui.currentUser?.nama||appData.rtConfig.bendahara||'Petugas RT'
+        officer:'Bendahara RT 02 / RW 03'
       };
       const r=currentBatchReceipt;
       openModal({
@@ -3002,7 +3006,7 @@ function syncSheet(ss, name, headers, rows) {
           <div style="padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12px;">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <div><span class="text-muted">No. Kwitansi</span><p style="font-weight:800;">${esc(r.receipt)}</p></div>
-              <div style="text-align:right;"><span class="text-muted">Tanggal</span><p style="font-weight:700;">${esc(r.date)}</p></div>
+              <div style="text-align:right;"><span class="text-muted">Tanggal Pembayaran</span><p style="font-weight:700;">${esc(r.date)}</p><span class="text-muted" style="display:block;margin-top:5px;">Waktu Pencatatan</span><p style="font-size:10.5px;font-weight:700;">${esc(r.recordedAt)}</p></div>
               <div style="grid-column:1/-1;"><span class="text-muted">Warga / Rumah</span><p style="font-weight:800;">${esc(r.warga)}</p></div>
             </div>
             <div style="border-top:1px dashed #CBD5E1;padding-top:10px;">
@@ -3010,7 +3014,7 @@ function syncSheet(ss, name, headers, rows) {
               ${r.rows.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;margin:6px 0;"><span>${esc(x.name)}<small style="display:block;color:#64748B;">${esc(x.period)}</small></span><b style="white-space:nowrap;">${formatRp(x.amount)}</b></div>`).join('')}
             </div>
             <div style="padding:11px;background:#EFF6FF;border-radius:10px;display:flex;justify-content:space-between;font-weight:800;color:#1E3A8A;"><span>Total Dibayar</span><span>${formatRp(r.total)}</span></div>
-            <div style="display:flex;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid #E2E8F0;"><span>Metode: <b>${esc(r.method)}</b></span><span style="text-align:right;">Petugas: <b>${esc(r.officer)}</b></span></div>
+            <div style="display:flex;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid #E2E8F0;"><span>Metode Pembayaran<br><b>${esc(r.method)}</b></span><span style="text-align:right;">Penerima<br><b>${esc(r.officer)}</b></span></div>
             <div style="text-align:center;font-size:10px;color:#64748B;padding-top:8px;border-top:1px solid #E2E8F0;">Terima kasih telah memenuhi kewajiban iuran warga.</div>
           </div>
         </div>`,
@@ -3037,8 +3041,10 @@ function syncSheet(ss, name, headers, rows) {
       c.fillStyle='#FFFFFF'; c.font='bold 26px Arial'; c.fillText('LUNAS',540,360);
       c.textAlign='left'; c.fillStyle='#64748B'; c.font='24px Arial'; c.fillText('NO. KWITANSI',70,445);
       c.fillStyle='#0F172A'; c.font='bold 28px Arial'; c.fillText(r.receipt,70,485);
-      c.textAlign='right'; c.fillStyle='#64748B'; c.font='24px Arial'; c.fillText('TANGGAL BAYAR',1010,445);
-      c.fillStyle='#0F172A'; c.font='bold 25px Arial'; c.fillText(r.date,1010,485);
+      c.textAlign='right'; c.fillStyle='#64748B'; c.font='22px Arial'; c.fillText('TANGGAL PEMBAYARAN',1010,435);
+      c.fillStyle='#0F172A'; c.font='bold 25px Arial'; c.fillText(r.date,1010,472);
+      c.fillStyle='#64748B'; c.font='20px Arial'; c.fillText('WAKTU PENCATATAN',1010,510);
+      c.fillStyle='#0F172A'; c.font='bold 18px Arial'; c.fillText(r.recordedAt,1010,540);
       c.textAlign='left'; c.fillStyle='#64748B'; c.font='24px Arial'; c.fillText('WARGA / RUMAH',70,555);
       c.fillStyle='#0F172A'; c.font='bold 30px Arial'; c.fillText(r.warga,70,600);
       c.strokeStyle='#CBD5E1'; c.setLineDash([8,8]); c.beginPath(); c.moveTo(70,650); c.lineTo(1010,650); c.stroke(); c.setLineDash([]);
@@ -3058,7 +3064,7 @@ function syncSheet(ss, name, headers, rows) {
       y+=125;
       c.fillStyle='#64748B'; c.font='22px Arial'; c.textAlign='left'; c.fillText('Metode Pembayaran',70,y);
       c.fillStyle='#0F172A'; c.font='bold 24px Arial'; c.fillText(r.method,70,y+36);
-      c.textAlign='right'; c.fillStyle='#64748B'; c.font='22px Arial'; c.fillText('Petugas',1010,y);
+      c.textAlign='right'; c.fillStyle='#64748B'; c.font='22px Arial'; c.fillText('Penerima',1010,y);
       c.fillStyle='#0F172A'; c.font='bold 24px Arial'; c.fillText(r.officer,1010,y+36);
       c.strokeStyle='#E2E8F0'; c.beginPath(); c.moveTo(70,1360); c.lineTo(1010,1360); c.stroke();
       c.textAlign='center'; c.fillStyle='#64748B'; c.font='20px Arial'; c.fillText('Terima kasih telah memenuhi kewajiban iuran warga.',540,1400);
@@ -3067,7 +3073,7 @@ function syncSheet(ss, name, headers, rows) {
 
     function getReceiptWhatsAppText() {
       const r=currentBatchReceipt;
-      return `${r.rt} · ${r.area}\\nKWITANSI PEMBAYARAN IURAN\\nNo: ${r.receipt}\\nWarga: ${r.warga}\\nTanggal: ${r.date}\\n${r.rows.map(x=>`- ${x.name} (${x.period}): ${formatRp(x.amount)}`).join('\\n')}\\nTotal: ${formatRp(r.total)}\nMetode: ${r.method}\nStatus: LUNAS\\nPetugas: ${r.officer}\\nTerima kasih.`;
+      return `${r.rt} · ${r.area}\\nKWITANSI PEMBAYARAN IURAN\\nNo: ${r.receipt}\\nWarga: ${r.warga}\\nTanggal Pembayaran: ${r.date}\\nWaktu Pencatatan: ${r.recordedAt}\\n${r.rows.map(x=>`- ${x.name} (${x.period}): ${formatRp(x.amount)}`).join('\\n')}\\nTotal: ${formatRp(r.total)}\nMetode: ${r.method}\nStatus: LUNAS\\nPenerima: ${r.officer}\\nTerima kasih.`;
     }
 
     function downloadKwitansiPng() {
