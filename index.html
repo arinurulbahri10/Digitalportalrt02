@@ -111,6 +111,45 @@
       padding: 16px 16px calc(98px + env(safe-area-inset-bottom, 0px));
     }
 
+    /* Login page: compact, balanced and with a footer anchored near the bottom */
+    .login-page {
+      width: 100%;
+      max-width: 520px;
+      min-height: calc(100dvh - 132px);
+      margin: 0 auto;
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+    .login-content { display: flex; flex-direction: column; gap: 14px; }
+    .login-hero { padding: 20px 20px !important; border-radius: 22px !important; }
+    .login-hero h1 { font-size: clamp(19px, 4.8vw, 23px) !important; line-height: 1.22; max-width: 430px; }
+    .login-hero .login-subtitle { font-size: 13px !important; line-height: 1.5; }
+    .login-form { gap: 12px !important; padding: 16px !important; }
+    .login-form .input-field { min-height: 46px; }
+    .login-footer {
+      margin-top: auto;
+      padding: 14px 8px 2px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 10.5px;
+      line-height: 1.5;
+      letter-spacing: .01em;
+    }
+    @media (max-height: 700px) {
+      .login-page { min-height: auto; justify-content: flex-start; gap: 12px; }
+      .login-hero { padding: 16px !important; }
+      .login-content { gap: 11px; }
+      .login-footer { margin-top: 10px; }
+    }
+    @media (min-width: 640px) {
+      .login-page { min-height: calc(100vh - 64px); max-width: 560px; }
+      .login-hero { padding: 24px 26px !important; }
+      .login-form { padding: 22px !important; }
+    }
+
     /* =========================================================================
        3. FIXED BOTTOM NAVIGATION BAR (TETAP MENEMPEL DI BAWAH LAYAR PONSEL)
        ========================================================================= */
@@ -776,6 +815,7 @@
         cloud: `<svg ${s} ${strokeAttr}><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 14 1.8 1.8 3.2-3.6"/></svg>`,
         download: `<svg ${s} ${strokeAttr}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
         upload: `<svg ${s} ${strokeAttr}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
+        list: `<svg ${s} ${strokeAttr}><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>`,
         copy: `<svg ${s} ${strokeAttr}><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`
       };
       return map[name] || '';
@@ -1257,24 +1297,27 @@
     function renderLoginScreen() {
       const cfg = appData.rtConfig;
       return `
-        <div style="padding-top:8px;display:flex;flex-direction:column;gap:14px;max-width:520px;margin:0 auto;">
-          <div class="saldo-hero-card" style="padding:22px 18px;">
-            <div class="saldo-watermark" aria-hidden="true">${svgIcon('wallet',76)}<span class="saldo-watermark-rp">Rp</span></div>
-            <div style="position:relative;z-index:1;">
-              <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.16);padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;">${svgIcon('shield',14)}<span>PORTAL DIGITAL RT</span></div>
-              <h1 style="font-size:21px;font-weight:800;margin-top:11px;letter-spacing:-0.02em;">Portal Digital ${esc(cfg.rtRw || 'RT 02 / RW 03')}</h1>
-              <p style="font-size:12.5px;color:#DBEAFE;margin-top:3px;">${esc([cfg.kelurahan,cfg.kecamatan,cfg.kabupaten,cfg.provinsi].filter(Boolean).join(', ') || 'Pengelolaan administrasi dan keuangan warga')}</p>
-              <p style="font-size:11.5px;color:#BFDBFE;margin-top:10px;line-height:1.45;">Masuk menggunakan akun pengurus yang telah didaftarkan oleh Super Admin.</p>
+        <div class="login-page">
+          <div class="login-content">
+            <div class="saldo-hero-card login-hero">
+              <div class="saldo-watermark" aria-hidden="true">${svgIcon('wallet',68)}<span class="saldo-watermark-rp">Rp</span></div>
+              <div style="position:relative;z-index:1;">
+                <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.16);padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;">${svgIcon('shield',14)}<span>PORTAL DIGITAL RT</span></div>
+                <h1 style="font-weight:800;margin-top:11px;letter-spacing:-0.02em;">Portal Digital ${esc(cfg.rtRw || 'RT 02 / RW 03')}</h1>
+                <p class="login-subtitle" style="color:#DBEAFE;margin-top:5px;">${esc([cfg.kelurahan,cfg.kecamatan,cfg.kabupaten,cfg.provinsi].filter(Boolean).join(', ') || 'Pengelolaan administrasi dan keuangan warga')}</p>
+                <p style="font-size:12px;color:#BFDBFE;margin-top:10px;line-height:1.5;max-width:420px;">Masuk menggunakan akun pengurus yang telah didaftarkan oleh Super Admin.</p>
+              </div>
             </div>
+            <form onsubmit="handleLoginForm(event)" class="card login-form" style="display:flex;flex-direction:column;">
+              <div><h2 style="font-size:16px;font-weight:800;">Masuk ke Sistem Portal</h2><p class="text-xs text-muted" style="margin-top:3px;">Gunakan email yang terdaftar.</p></div>
+              <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:5px;">Email</label><input id="loginEmail" type="email" class="input-field" autocomplete="username" placeholder="nama@email.com" required /></div>
+              <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:5px;">Kata Sandi</label><input id="loginPassword" type="password" class="input-field" autocomplete="current-password" placeholder="Masukkan kata sandi" required /></div>
+              <button id="loginSubmit" type="submit" class="btn-primary w-full" style="margin-top:2px;min-height:46px;">${svgIcon('shield',16)}<span>Masuk Sekarang</span></button>
+              <p style="font-size:11px;color:var(--text-muted);line-height:1.5;">Akses ditentukan dari peran akun di database. Jika belum memiliki akun atau belum diberi peran, hubungi Super Admin.</p>
+            </form>
+            <div class="card" style="font-size:11px;color:var(--text-muted);line-height:1.55;padding:12px 14px;">${svgIcon('lock',14)} Koneksi terenkripsi melalui Supabase Auth. Tidak ada akun demo atau PIN bawaan pada versi ini.</div>
           </div>
-          <form onsubmit="handleLoginForm(event)" class="card" style="display:flex;flex-direction:column;gap:11px;">
-            <div><h2 style="font-size:15px;font-weight:800;">Masuk ke Sistem Portal</h2><p class="text-xs text-muted">Gunakan email dan kata sandi akun Supabase.</p></div>
-            <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Email</label><input id="loginEmail" type="email" class="input-field" autocomplete="username" placeholder="nama@email.com" required /></div>
-            <div><label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Kata Sandi</label><input id="loginPassword" type="password" class="input-field" autocomplete="current-password" placeholder="Masukkan kata sandi" required /></div>
-            <button id="loginSubmit" type="submit" class="btn-primary w-full" style="margin-top:2px;">${svgIcon('shield',16)}<span>Masuk Sekarang</span></button>
-            <p style="font-size:11px;color:var(--text-muted);line-height:1.5;">Akses ditentukan dari peran akun di database. Jika belum memiliki akun atau belum diberi peran, hubungi Super Admin.</p>
-          </form>
-          <div class="card" style="font-size:11px;color:var(--text-muted);line-height:1.5;">${svgIcon('lock',14)} Koneksi terenkripsi melalui Supabase Auth. Tidak ada akun demo atau PIN bawaan pada versi ini.</div>
+          <footer class="login-footer">© 2027 RT 02 / RW 03<br/>Pabuaran, Cibinong, Bogor</footer>
         </div>`;
     }
 
@@ -1720,13 +1763,21 @@
       }
     }
 
+    function setIuranFilter(filter) {
+      if (!['semua', 'belum', 'lunas'].includes(filter)) return;
+      ui.iuranFilter = filter;
+      renderApp();
+    }
+
     function renderIuranScreen() {
       const monthObj = getMonthObj();
       const metrics = getIuranMetrics(monthObj.key);
+      const lunasFamilyIds = new Set(metrics.lunasList.map(w => String(w.id_kk)));
+      const isFamilyLunas = (w) => lunasFamilyIds.has(String(w.id_kk));
       const q = ui.iuranSearch.trim().toLowerCase();
 
       const filteredList = metrics.tagihanWarga.filter((w) => {
-        const isLunas = w.paidMonths.includes(monthObj.key);
+        const isLunas = isFamilyLunas(w);
         if (ui.iuranFilter === 'lunas' && !isLunas) return false;
         if (ui.iuranFilter === 'belum' && isLunas) return false;
         if (!q) return true;
@@ -1779,7 +1830,7 @@
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;">
               <button
                 type="button"
-                onclick="ui.iuranFilter='semua'; renderApp();"
+                onclick="setIuranFilter('semua')"
                 style="padding:8px;border-radius:12px;text-align:center;border:1px solid ${ui.iuranFilter === 'semua' ? 'var(--royal-blue)' : 'var(--border-light)'};background:${ui.iuranFilter === 'semua' ? 'var(--blue-soft)' : '#F8FAFC'};color:${ui.iuranFilter === 'semua' ? 'var(--deep-blue)' : 'var(--text-secondary)'};"
               >
                 <div style="font-size:15px;font-weight:800;">${metrics.totalRumah}</div>
@@ -1788,7 +1839,7 @@
 
               <button
                 type="button"
-                onclick="ui.iuranFilter='belum'; renderApp();"
+                onclick="setIuranFilter('belum')"
                 style="padding:8px;border-radius:12px;text-align:center;border:1px solid ${ui.iuranFilter === 'belum' ? 'var(--red-text)' : 'var(--border-light)'};background:${ui.iuranFilter === 'belum' ? 'var(--red-bg)' : '#F8FAFC'};color:${ui.iuranFilter === 'belum' ? 'var(--red-text)' : 'var(--text-secondary)'};"
               >
                 <div style="font-size:15px;font-weight:800;">${metrics.belumList.length}</div>
@@ -1797,7 +1848,7 @@
 
               <button
                 type="button"
-                onclick="ui.iuranFilter='lunas'; renderApp();"
+                onclick="setIuranFilter('lunas')"
                 style="padding:8px;border-radius:12px;text-align:center;border:1px solid ${ui.iuranFilter === 'lunas' ? 'var(--green-text)' : 'var(--border-light)'};background:${ui.iuranFilter === 'lunas' ? 'var(--green-bg)' : '#F8FAFC'};color:${ui.iuranFilter === 'lunas' ? 'var(--green-text)' : 'var(--text-secondary)'};"
               >
                 <div style="font-size:15px;font-weight:800;">${metrics.lunasList.length}</div>
@@ -1838,7 +1889,7 @@
                 ${filteredList.length === 0 ? `
                   <p class="text-xs text-muted" style="text-align:center;padding:18px 0;">Tidak ada data iuran yang cocok.</p>
                 ` : filteredList.map((w) => {
-                  const isLunas = w.paidMonths.includes(monthObj.key);
+                  const isLunas = isFamilyLunas(w);
                   return `
                     <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--border-light);background:#FFFFFF;display:flex;align-items:center;justify-content:space-between;gap:10px;">
                       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
