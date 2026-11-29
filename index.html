@@ -987,7 +987,8 @@
       const tarif = totalRumah > 0 ? target / totalRumah : 0;
       const kurang = Math.max(0, target - terkumpul);
       const persen = totalRumah > 0 ? Math.round((lunasList.length / totalRumah) * 100) : 0;
-      return { activeWarga, tagihanWarga, nominalByFamily, lunasList, belumList, totalRumah, tarif, target, terkumpul, kurang, persen };
+      const persenTarget = target > 0 ? Math.round((terkumpul / target) * 100) : 0;
+      return { activeWarga, tagihanWarga, nominalByFamily, lunasList, belumList, totalRumah, tarif, target, terkumpul, kurang, persen, persenTarget };
     }
 
     function getKasMetrics(monthKey) {
@@ -1440,9 +1441,18 @@
 
           <!-- Progress Bar Capaian Iuran Bulanan -->
           <div onclick="switchTab('iuran')" class="card-soft-blue" style="cursor:pointer;display:flex;align-items:center;gap:14px;">
-            <div style="width:64px;height:64px;border-radius:50%;border:5px solid var(--royal-blue);background:#FFFFFF;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
-              <span style="font-size:14px;font-weight:800;color:var(--midnight-blue);line-height:1;">${iuran.persen}%</span>
-              <span style="font-size:10px;color:var(--text-muted);margin-top:2px;">lunas</span>
+            <div style="width:64px;height:64px;position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+              <svg width="64" height="64" viewBox="0 0 64 64" aria-label="Progres target iuran ${iuran.persenTarget}%">
+                <circle cx="32" cy="32" r="27" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="5"/>
+                <circle cx="32" cy="32" r="27" fill="none" stroke="#2563EB" stroke-width="5" stroke-linecap="round"
+                  stroke-dasharray="${2 * Math.PI * 27}"
+                  stroke-dashoffset="${2 * Math.PI * 27 * (1 - Math.min(100, Math.max(0, iuran.persenTarget)) / 100)}"
+                  transform="rotate(-90 32 32)"/>
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <span style="font-size:14px;font-weight:800;color:var(--midnight-blue);line-height:1;">${iuran.persenTarget}%</span>
+                <span style="font-size:9px;color:var(--text-muted);margin-top:2px;">target</span>
+              </div>
             </div>
             <div style="flex:1;min-width:0;">
               <p style="font-size:14px;font-weight:800;color:var(--text-main);">Iuran ${esc(monthObj.label)}</p>
@@ -1450,7 +1460,7 @@
                 ${iuran.lunasList.length} dari ${iuran.totalRumah} rumah aktif sudah lunas
               </p>
               <div style="width:100%;height:7px;background:#DBEAFE;border-radius:99px;overflow:hidden;margin-top:8px;">
-                <div style="width:${iuran.persen}%;height:100%;background:var(--grad-btn);border-radius:99px;"></div>
+                <div style="width:${Math.min(100, Math.max(0, iuran.persenTarget))}%;height:100%;background:var(--grad-btn);border-radius:99px;"></div>
               </div>
               <p style="font-size:11.5px;font-weight:800;color:var(--deep-blue);margin-top:6px;">
                 ${formatRp(iuran.terkumpul)} / ${formatRpShort(iuran.target)}
@@ -1530,10 +1540,10 @@
               ${series.map(d => {
                 const hInc = d.inc ? Math.max(4, Math.round((d.inc / maxVal) * 96)) : 0;
                 const hExp = d.exp ? Math.max(4, Math.round((d.exp / maxVal) * 96)) : 0;
-                return `<button type="button" onclick="showToast('${d.label}: Pemasukan ${formatRp(d.inc)} | Pengeluaran ${formatRp(d.exp)}')" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;"><div style="height:98px;display:flex;align-items:flex-end;gap:3px;"><span title="Pemasukan" style="width:9px;height:${hInc}px;background:#059669;border-radius:4px 4px 0 0;display:block;"></span><span title="Pengeluaran" style="width:9px;height:${hExp}px;background:#DC2626;border-radius:4px 4px 0 0;display:block;"></span></div><span style="font-size:10.5px;font-weight:700;color:var(--deep-blue);">${esc(d.label)}</span></button>`;
+                return `<button type="button" onclick="showToast('${d.label}: Pemasukan ${formatRp(d.inc)} | Pengeluaran ${formatRp(d.exp)}')" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;"><div style="height:98px;display:flex;align-items:flex-end;gap:3px;"><span title="Pemasukan" style="width:9px;height:${hInc}px;background:#60A5FA;border-radius:5px 5px 0 0;display:block;"></span><span title="Pengeluaran" style="width:9px;height:${hExp}px;background:#1E40AF;border-radius:5px 5px 0 0;display:block;"></span></div><span style="font-size:10.5px;font-weight:700;color:var(--deep-blue);">${esc(d.label)}</span></button>`;
               }).join('')}
             </div>
-            <div class="flex items-center justify-center gap-3 mt-2" style="font-size:11px;font-weight:600;color:var(--text-secondary);"><span class="flex items-center gap-1"><i style="width:9px;height:9px;border-radius:2px;background:#059669;display:inline-block;"></i> Pemasukan</span><span class="flex items-center gap-1"><i style="width:9px;height:9px;border-radius:2px;background:#DC2626;display:inline-block;"></i> Pengeluaran</span></div>
+            <div class="flex items-center justify-center gap-3 mt-2" style="font-size:11px;font-weight:600;color:var(--text-secondary);"><span class="flex items-center gap-1"><i style="width:9px;height:9px;border-radius:2px;background:#60A5FA;display:inline-block;"></i> Pemasukan</span><span class="flex items-center gap-1"><i style="width:9px;height:9px;border-radius:2px;background:#1E40AF;display:inline-block;"></i> Pengeluaran</span></div>
           ` : `<div style="padding:24px 12px;text-align:center;background:var(--blue-soft);border:1px solid var(--blue-border);border-radius:14px;font-size:12px;color:var(--text-muted);">Belum ada transaksi pada periode grafik ini. Grafik akan terisi otomatis setelah buku kas memiliki data.</div>`}
         </div>`;
     }
@@ -1548,7 +1558,7 @@
         kas.list.filter((t) => t.type === 'expense').forEach((t) => {
           grouped[t.category] = (grouped[t.category] || 0) + Number(t.amount || 0);
         });
-        const colors = ['#1E3A8A', '#2563EB', '#DC2626', '#0284C7', '#4F46E5'];
+        const colors = ['#1E40AF', '#2563EB', '#60A5FA', '#0284C7', '#4F46E5'];
         const entries = Object.entries(grouped);
         if (entries.length > 0) {
           slices = entries.map(([label, val], idx) => ({ label, value: val, color: colors[idx % colors.length] }));
@@ -1558,7 +1568,7 @@
         kas.list.filter(t => t.type === 'income').forEach(t => {
           grouped[t.category] = (grouped[t.category] || 0) + Number(t.amount || 0);
         });
-        const colors = ['#2563EB', '#1E3A8A', '#059669', '#0284C7', '#4F46E5'];
+        const colors = ['#2563EB', '#1E40AF', '#60A5FA', '#0284C7', '#4F46E5'];
         slices = Object.entries(grouped).map(([label, value], idx) => ({ label, value, color: colors[idx % colors.length] }));
       }
 
@@ -1586,14 +1596,14 @@
               <button
                 type="button"
                 onclick="ui.donutChartMode='expense'; renderApp();"
-                style="padding:4px 9px;border-radius:8px;font-size:11px;font-weight:700;background:${isExpense ? '#DC2626' : 'transparent'};color:${isExpense ? '#FFFFFF' : 'var(--text-secondary)'};"
+                style="padding:4px 9px;border-radius:8px;font-size:11px;font-weight:700;background:${isExpense ? '#1E40AF' : 'transparent'};color:${isExpense ? '#FFFFFF' : 'var(--text-secondary)'};"
               >
                 Pengeluaran
               </button>
               <button
                 type="button"
                 onclick="ui.donutChartMode='income'; renderApp();"
-                style="padding:4px 9px;border-radius:8px;font-size:11px;font-weight:700;background:${!isExpense ? '#059669' : 'transparent'};color:${!isExpense ? '#FFFFFF' : 'var(--text-secondary)'};"
+                style="padding:4px 9px;border-radius:8px;font-size:11px;font-weight:700;background:${!isExpense ? '#2563EB' : 'transparent'};color:${!isExpense ? '#FFFFFF' : 'var(--text-secondary)'};"
               >
                 Pemasukan
               </button>
