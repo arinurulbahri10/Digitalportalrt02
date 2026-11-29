@@ -2877,6 +2877,11 @@ function syncSheet(ss, name, headers, rows) {
               Pembayaran gabungan hanya dapat memuat tagihan dari satu KK. Setiap tagihan akan dilunasi sesuai sisa nominalnya.
             </div>
             <div>
+              <label for="bayarTanggal" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Tanggal Pembayaran</label>
+              <input id="bayarTanggal" type="date" class="input-field" min="2027-01-01" value="${new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'}) < '2027-01-01' ? '2027-01-01' : new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'})}" required>
+              <p style="font-size:10.5px;color:var(--text-muted);margin-top:5px;">Tanggal pencatatan kas. Operasional portal dimulai 1 Januari 2027.</p>
+            </div>
+            <div>
               <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;">Metode Pembayaran</label>
               <select id="bayarMetode" class="input-field">
                 <option value="tunai" selected>Tunai ke Petugas / Bendahara</option>
@@ -2916,10 +2921,15 @@ function syncSheet(ss, name, headers, rows) {
       let paymentSaved=false;
       try {
         const metodePembayaran=document.getElementById('bayarMetode')?.value || 'tunai';
+        const tanggalPembayaran=document.getElementById('bayarTanggal')?.value;
+        if (!tanggalPembayaran || tanggalPembayaran < '2027-01-01') {
+          throw new Error('Tanggal pembayaran minimal 1 Januari 2027.');
+        }
         const {data,error}=await supabaseClient.rpc('catat_pembayaran_iuran_batch',{
           p_items:items,
           p_metode_pembayaran:metodePembayaran,
-          p_catatan:`Pembayaran iuran ${warga.blok} · ${warga.nama}`
+          p_catatan:`Pembayaran iuran ${warga.blok} · ${warga.nama}`,
+          p_tanggal_bayar:tanggalPembayaran
         });
         if (error) throw error;
         const batchId=Number(data);
