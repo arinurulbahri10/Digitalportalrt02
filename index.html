@@ -2536,7 +2536,8 @@
                       <p style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">Admin Operasional</p>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
-                      <button type="button" onclick="editingPetugasId='${account.id}';renderManajemenPetugasBody()" class="btn-outline-blue" style="font-size:10px;padding:5px 8px;">Edit</button>
+                      <button type="button" onclick="editingPetugasId='${account.id}';renderManajemenPetugasBody()" class="btn-outline-blue" style="font-size:10px;padding:5px 8px;">Edit nama</button>
+                      <button type="button" onclick="openUbahEmailPetugasModal('${account.id}')" class="btn-outline-blue" style="font-size:10px;padding:5px 8px;">Ubah email</button>
                       <button type="button" onclick="resetPasswordPetugas('${account.id}')" class="btn-outline-blue" style="font-size:10px;padding:5px 8px;">Reset sandi</button>
                       <button type="button" onclick="toggleStatusPetugas('${account.id}',${account.aktif ? 'false' : 'true'})" class="${account.aktif ? 'btn-outline-blue' : 'btn-primary'}" style="font-size:10px;padding:5px 8px;">${account.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button>
                     </div>
@@ -2576,6 +2577,60 @@
       if (!account) { showToast('Data akun tidak ditemukan. Muat ulang daftar petugas.'); return; }
       try { await callStaffManager({ action: 'update', id, nama, email: account.email }); showToast('Nama akun berhasil diperbarui.'); await openManajemenPetugasModal(); }
       catch (err) { showToast(`Gagal memperbarui akun: ${err.message}`); }
+    }
+
+    function openUbahEmailPetugasModal(id) {
+      if (currentDbRole !== 'super_admin') {
+        showToast('Akses ditolak: Hanya Super Admin yang dapat mengubah email akun.');
+        return;
+      }
+      const account = managedStaffAccounts.find(a => a.id === id);
+      if (!account) { showToast('Data akun tidak ditemukan. Muat ulang daftar petugas.'); return; }
+      openModal({
+        title: 'Ubah Email Login',
+        subtitle: `Akun Admin Operasional: ${account.nama || account.email}`,
+        bodyHtml: `
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <label for="staffNewEmail" style="font-size:12px;font-weight:700;">Email Login Baru</label>
+            <input id="staffNewEmail" type="email" class="input-field" value="${esc(account.email || '')}" maxlength="254" autocomplete="off" required />
+            <p style="font-size:11px;color:var(--text-muted);line-height:1.5;">Email ini akan menjadi alamat login petugas. Pastikan alamat benar dan dapat diakses oleh pemilik akun.</p>
+            <div style="padding:10px;border-radius:10px;background:var(--amber-bg);border:1px solid var(--amber-border);color:var(--amber-text);font-size:11px;line-height:1.5;">Setelah disimpan, Supabase dapat meminta konfirmasi perubahan email sesuai pengaturan autentikasi proyek. Beri tahu petugas agar memeriksa kotak masuk email baru (dan email lama bila diminta).</div>
+          </div>`,
+        footerHtml: `
+          <button type="button" class="btn-primary w-full" id="saveStaffEmailBtn" onclick="saveEmailPetugas('${account.id}')">Simpan Email Baru</button>
+        `
+      });
+      setTimeout(() => document.getElementById('staffNewEmail')?.focus(), 50);
+    }
+
+    async function saveEmailPetugas(id) {
+      if (currentDbRole !== 'super_admin') {
+        showToast('Akses ditolak: Hanya Super Admin yang dapat mengubah email akun.');
+        return;
+      }
+      const account = managedStaffAccounts.find(a => a.id === id);
+      const input = document.getElementById('staffNewEmail');
+      const email = (input?.value || '').trim().toLowerCase();
+      if (!account) { showToast('Data akun tidak ditemukan.'); return; }
+      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+        showToast('Masukkan alamat email yang valid.');
+        input?.focus();
+        return;
+      }
+      if (email === String(account.email || '').trim().toLowerCase()) {
+        showToast('Email baru sama dengan email saat ini.');
+        return;
+      }
+      const button = document.getElementById('saveStaffEmailBtn');
+      if (button) { button.disabled = true; button.textContent = 'Menyimpan...'; }
+      try {
+        await callStaffManager({ action: 'update_email', id, email });
+        showToast('Permintaan perubahan email berhasil diproses.', 'success');
+        await openManajemenPetugasModal();
+      } catch (err) {
+        showToast(`Gagal mengubah email: ${err.message}`);
+        if (button) { button.disabled = false; button.textContent = 'Simpan Email Baru'; }
+      }
     }
 
     async function toggleStatusPetugas(id, aktif) {
