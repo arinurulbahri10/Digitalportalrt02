@@ -1127,14 +1127,15 @@
         fetchAllTableRows('pembayaran_iuran_batch', 'id,tanggal_bayar,created_at,total_nominal,metode_pembayaran,nomor_kwitansi,catatan,status_pembayaran,created_by'),
         fetchAllTableRows('pembayaran_iuran_batch_detail', 'id,pembayaran_batch_id,tagihan_iuran_id,nominal_bayar,pembayaran_iuran_batch(status_pembayaran)'),
         fetchAllTableRows('kategori_kas'),
+        supabaseClient.from('pengumuman_rt').select('*').order('created_at', { ascending: false }),
         Promise.resolve({ data: [], error: null }),
         supabaseClient.from('ringkasan_saldo_kas').select('*').maybeSingle()
       ]);
-      const labels = ['pengaturan RT','susunan pengurus','data keluarga','jenis iuran','periode iuran','tagihan iuran','pembayaran iuran','pembayaran gabungan','detail pembayaran gabungan','kategori kas','buku kas','ringkasan saldo'];
+      const labels = ['pengaturan RT','susunan pengurus','data keluarga','jenis iuran','periode iuran','tagihan iuran','pembayaran iuran','pembayaran gabungan','detail pembayaran gabungan','kategori kas','pengumuman warga','buku kas','ringkasan saldo'];
       for (let i = 0; i < queries.length; i++) {
         if (queries[i].error) throw new Error(`Gagal memuat ${labels[i]}: ${queries[i].error.message}`);
       }
-      const [cfg, officers, families, feeTypes, periods, bills, payments, paymentBatches, paymentBatchDetails, categories, _ledgerPlaceholder, balance] = queries.map(q => q.data);
+      const [cfg, officers, families, feeTypes, periods, bills, payments, paymentBatches, paymentBatchDetails, categories, agendaRows, _ledgerPlaceholder, balance] = queries.map(q => q.data);
       const ledger = await fetchAllBukuKasRows();
 
       if (cfg) {
@@ -1201,6 +1202,12 @@
         return { id: String(x.id), dbId: x.id, nama: x.nama_iuran, nominal: Number(activePeriod?.nominal || 0) };
       });
       appData.kategoriKas = categories || [];
+      appData.agendas = (agendaRows || []).map(a => ({
+        id: String(a.id), dbId: a.id, title: a.judul, category: a.kategori,
+        date: a.tanggal, time: a.waktu, location: a.lokasi,
+        pj: a.penanggung_jawab, note: a.isi, done: a.status === 'selesai',
+        status: a.status, createdAt: a.created_at
+      }));
       appData.transactions = (ledger || []).filter(x => x.status_transaksi === 'tercatat').map(x => ({
         id: String(x.id), dbId: x.id,
         monthKey: String(x.tanggal_transaksi).slice(0,7),
@@ -1500,12 +1507,15 @@
 
     function renderBarChartCard() {
       const isMonth = ui.barChartMode === 'month';
-      const now = new Date();
-      const yearNow = now.getFullYear();
+      // Grafik mengikuti bulan/tahun yang sedang dipilih pada portal,
+      // bukan tanggal kalender perangkat.
+      const selectedMonth = getMonthObj();
+      const selectedDate = new Date(`${selectedMonth.key}-01T00:00:00`);
+      const selectedYear = selectedDate.getFullYear();
       let series = [];
       if (isMonth) {
         for (let offset = 5; offset >= 0; offset--) {
-          const d = new Date(yearNow, now.getMonth() - offset, 1);
+          const d = new Date(selectedYear, selectedDate.getMonth() - offset, 1);
           const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
           const rows = appData.transactions.filter(t => t.monthKey === key);
           series.push({
@@ -1515,7 +1525,7 @@
           });
         }
       } else {
-        for (let y = yearNow - 4; y <= yearNow; y++) {
+        for (let y = selectedYear - 4; y <= selectedYear; y++) {
           const rows = appData.transactions.filter(t => t.monthKey.startsWith(String(y)));
           series.push({
             label: String(y),
@@ -3847,7 +3857,7 @@ function syncSheet(ss, name, headers, rows) {
             </div>
 
             <div style="display:flex;flex-direction:column;gap:8px;">
-              ${appData.agendas.map((ag) => `
+              ${appData.agendas.length ? appData.agendas.map((ag) => `
                 <div onclick="openAgendaDetailModal('${ag.id}')" class="card" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">
                   <div>
                     <span class="badge ${ag.done ? 'badge-lunas' : 'badge-blue'}">${ag.done ? 'Selesai' : esc(ag.category)}</span>
@@ -3856,7 +3866,7 @@ function syncSheet(ss, name, headers, rows) {
                   </div>
                   ${svgIcon('chevronRight', 16)}
                 </div>
-              `).join('')}
+              `).join('') : '<p style="font-size:12px;color:var(--text-muted);padding:12px 4px;">Belum ada pengumuman atau agenda yang diterbitkan.</p>'}
             </div>
 
             <div>
@@ -3929,30 +3939,43 @@ function syncSheet(ss, name, headers, rows) {
       });
     }
 
-    function saveNewAgenda(e) {
+    async function saveNewAgenda(e) {
       e.preventDefault();
-      showToast('Fitur ini sedang disambungkan ke database. Belum ada perubahan yang disimpan.');
-      return;
-      e.preventDefault();
-      appData.agendas.unshift({
-        id: 'ag_' + Date.now(),
-        title: document.getElementById('agTitle').value.trim(),
-        category: document.getElementById('agCat').value,
-        date: document.getElementById('agDate').value.trim(),
-        time: document.getElementById('agTime').value.trim(),
-        location: document.getElementById('agLoc').value.trim(),
-        pj: document.getElementById('agPj').value.trim(),
-        note: document.getElementById('agNote').value.trim(),
-        done: false
-      });
-      saveAppData();
-      renderApp();
-      openAgendaModal();
-      showToast('Pengumuman & agenda baru berhasil diterbitkan.');
+      if (!supabaseClient || !ui.currentUser?.id) {
+        showToast('Sesi login tidak tersedia. Silakan masuk ulang.');
+        return;
+      }
+      const button = document.querySelector('#agendaForm button[type="submit"]') ||
+        document.querySelector('button[form="agendaForm"]');
+      if (button) { button.disabled = true; button.textContent = 'Menyimpan...'; }
+      const payload = {
+        judul: document.getElementById('agTitle').value.trim(),
+        kategori: document.getElementById('agCat').value,
+        penanggung_jawab: document.getElementById('agPj').value.trim(),
+        tanggal: document.getElementById('agDate').value.trim(),
+        waktu: document.getElementById('agTime').value.trim(),
+        lokasi: document.getElementById('agLoc').value.trim(),
+        isi: document.getElementById('agNote').value.trim(),
+        status: 'diterbitkan',
+        created_by: ui.currentUser.id
+      };
+      try {
+        const { error } = await supabaseClient.from('pengumuman_rt').insert(payload);
+        if (error) throw error;
+        await loadPortalData();
+        renderApp();
+        openAgendaModal();
+        showToast('Pengumuman berhasil disimpan dan diterbitkan.', 'success');
+      } catch (err) {
+        console.error('Simpan pengumuman gagal:', err);
+        if (button) { button.disabled = false; button.textContent = 'Simpan Pengumuman'; }
+        showToast(`Gagal menyimpan pengumuman: ${err.message || 'Periksa koneksi dan hak akses.'}`);
+      }
     }
 
     function openAgendaDetailModal(agendaId) {
       const ag = appData.agendas.find((a) => a.id === agendaId) || appData.agendas[0];
+      if (!ag) { showToast('Belum ada pengumuman untuk ditampilkan.'); return; }
       openModal({
         title: ag.title,
         subtitle: `${ag.category} · ${appData.rtConfig.rtRw}`,
