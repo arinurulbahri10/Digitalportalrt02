@@ -2996,26 +2996,26 @@ function syncSheet(ss, name, headers, rows) {
         title:'Kwitansi Pembayaran Iuran',
         subtitle:`${r.warga} · ${r.receipt}`,
         bodyHtml:`<div id="kwitansiBatchPreview" style="background:#FFFFFF;border:1px solid var(--border-light);border-radius:16px;overflow:hidden;">
-          <div style="padding:18px 14px;background:#F8FAFC;border-bottom:3px solid #2563EB;text-align:center;">
-            <div style="font-size:14px;font-weight:800;color:#1E3A8A;">${esc(r.rt)}</div>
-            <div style="font-size:10px;color:#64748B;margin-top:3px;">${esc(r.area)}</div>
-            <div style="font-size:10px;letter-spacing:.12em;color:#64748B;margin-top:12px;">KWITANSI PEMBAYARAN IURAN</div>
-            <div style="font-size:22px;font-weight:800;color:#0F172A;margin-top:5px;">${formatRp(r.total)}</div>
+          <div style="padding:22px 18px;background:#F8FAFC;border-bottom:3px solid #2563EB;text-align:center;">
+            <div style="font-size:18px;font-weight:800;color:#1E3A8A;">${esc(r.rt)}</div>
+            <div style="font-size:14px;color:#64748B;margin-top:4px;">${esc(r.area)}</div>
+            <div style="font-size:13px;font-weight:700;letter-spacing:.08em;color:#64748B;margin-top:14px;">KWITANSI PEMBAYARAN IURAN</div>
+            <div style="font-size:30px;font-weight:800;color:#0F172A;margin-top:6px;">${formatRp(r.total)}</div>
             <span class="badge badge-lunas" style="margin-top:8px;">LUNAS</span>
           </div>
-          <div style="padding:14px;display:flex;flex-direction:column;gap:10px;font-size:12px;">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div><span class="text-muted">No. Kwitansi</span><p style="font-weight:800;">${esc(r.receipt)}</p></div>
-              <div style="text-align:right;"><span class="text-muted">Tanggal Pembayaran</span><p style="font-weight:700;">${esc(r.date)}</p><span class="text-muted" style="display:block;margin-top:5px;">Waktu Pencatatan</span><p style="font-size:10.5px;font-weight:700;">${esc(r.recordedAt)}</p></div>
-              <div style="grid-column:1/-1;"><span class="text-muted">Warga / Rumah</span><p style="font-weight:800;">${esc(r.warga)}</p></div>
+          <div style="padding:18px;display:flex;flex-direction:column;gap:14px;font-size:14px;line-height:1.45;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div><span class="text-muted" style="font-size:13px;">No. Kwitansi</span><p style="font-size:15px;font-weight:800;margin-top:3px;">${esc(r.receipt)}</p></div>
+              <div style="text-align:right;"><span class="text-muted" style="font-size:13px;">Tanggal Pembayaran</span><p style="font-size:15px;font-weight:700;margin-top:3px;">${esc(r.date)}</p><span class="text-muted" style="display:block;margin-top:8px;font-size:13px;">Waktu Pencatatan</span><p style="font-size:13px;font-weight:700;margin-top:3px;">${esc(r.recordedAt)}</p></div>
+              <div style="grid-column:1/-1;"><span class="text-muted" style="font-size:13px;">Warga / Rumah</span><p style="font-size:17px;font-weight:800;margin-top:3px;">${esc(r.warga)}</p></div>
             </div>
-            <div style="border-top:1px dashed #CBD5E1;padding-top:10px;">
-              <div style="font-size:11px;font-weight:800;color:#1E3A8A;margin-bottom:8px;">RINCIAN PEMBAYARAN</div>
-              ${r.rows.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;margin:6px 0;"><span>${esc(x.name)}<small style="display:block;color:#64748B;">${esc(x.period)}</small></span><b style="white-space:nowrap;">${formatRp(x.amount)}</b></div>`).join('')}
+            <div style="border-top:1px dashed #CBD5E1;padding-top:14px;">
+              <div style="font-size:14px;font-weight:800;color:#1E3A8A;margin-bottom:10px;">RINCIAN PEMBAYARAN</div>
+              ${r.rows.map(x=>`<div style="display:flex;justify-content:space-between;gap:10px;margin:9px 0;font-size:14px;"><span style="font-weight:700;">${esc(x.name)}<small style="display:block;color:#64748B;font-size:13px;font-weight:400;">${esc(x.period)}</small></span><b style="white-space:nowrap;">${formatRp(x.amount)}</b></div>`).join('')}
             </div>
-            <div style="padding:11px;background:#EFF6FF;border-radius:10px;display:flex;justify-content:space-between;font-weight:800;color:#1E3A8A;"><span>Total Dibayar</span><span>${formatRp(r.total)}</span></div>
-            <div style="display:flex;justify-content:space-between;gap:10px;padding-top:8px;border-top:1px solid #E2E8F0;"><span>Metode Pembayaran<br><b>${esc(r.method)}</b></span><span style="text-align:right;">Penerima<br><b>${esc(r.officer)}</b></span></div>
-            <div style="text-align:center;font-size:10px;color:#64748B;padding-top:8px;border-top:1px solid #E2E8F0;">Terima kasih telah memenuhi kewajiban iuran warga.</div>
+            <div style="padding:14px;background:#EFF6FF;border-radius:10px;display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:800;color:#1E3A8A;"><span>Total Dibayar</span><span>${formatRp(r.total)}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid #E2E8F0;font-size:14px;line-height:1.5;"><span>Metode Pembayaran<br><b style="font-size:15px;">${esc(r.method)}</b></span><span style="text-align:right;">Penerima<br><b style="font-size:15px;">${esc(r.officer)}</b></span></div>
+            <div style="text-align:center;font-size:12px;color:#64748B;padding-top:12px;border-top:1px solid #E2E8F0;">Terima kasih telah memenuhi kewajiban iuran warga.</div>
           </div>
         </div>`,
         footerHtml:`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -3033,41 +3033,41 @@ function syncSheet(ss, name, headers, rows) {
       c.fillStyle='#FFFFFF'; c.fillRect(0,0,1080,1440);
       c.fillStyle='#F8FAFC'; c.fillRect(0,0,1080,300);
       c.fillStyle='#2563EB'; c.fillRect(0,296,1080,5);
-      c.textAlign='center'; c.fillStyle='#1E3A8A'; c.font='bold 42px Arial'; c.fillText(r.rt,540,88);
-      c.fillStyle='#64748B'; c.font='26px Arial'; c.fillText(r.area,540,132);
-      c.font='bold 24px Arial'; c.fillText('KWITANSI PEMBAYARAN IURAN',540,205);
-      c.fillStyle='#0F172A'; c.font='bold 58px Arial'; c.fillText(formatRp(r.total),540,270);
+      c.textAlign='center'; c.fillStyle='#1E3A8A'; c.font='bold 46px Arial'; c.fillText(r.rt,540,88);
+      c.fillStyle='#64748B'; c.font='29px Arial'; c.fillText(r.area,540,132);
+      c.font='bold 27px Arial'; c.fillText('KWITANSI PEMBAYARAN IURAN',540,205);
+      c.fillStyle='#0F172A'; c.font='bold 64px Arial'; c.fillText(formatRp(r.total),540,270);
       c.fillStyle='#059669'; c.fillRect(455,325,170,52);
-      c.fillStyle='#FFFFFF'; c.font='bold 26px Arial'; c.fillText('LUNAS',540,360);
-      c.textAlign='left'; c.fillStyle='#64748B'; c.font='24px Arial'; c.fillText('NO. KWITANSI',70,445);
-      c.fillStyle='#0F172A'; c.font='bold 28px Arial'; c.fillText(r.receipt,70,485);
-      c.textAlign='right'; c.fillStyle='#64748B'; c.font='22px Arial'; c.fillText('TANGGAL PEMBAYARAN',1010,435);
-      c.fillStyle='#0F172A'; c.font='bold 25px Arial'; c.fillText(r.date,1010,472);
-      c.fillStyle='#64748B'; c.font='20px Arial'; c.fillText('WAKTU PENCATATAN',1010,510);
-      c.fillStyle='#0F172A'; c.font='bold 18px Arial'; c.fillText(r.recordedAt,1010,540);
-      c.textAlign='left'; c.fillStyle='#64748B'; c.font='24px Arial'; c.fillText('WARGA / RUMAH',70,555);
-      c.fillStyle='#0F172A'; c.font='bold 30px Arial'; c.fillText(r.warga,70,600);
+      c.fillStyle='#FFFFFF'; c.font='bold 29px Arial'; c.fillText('LUNAS',540,360);
+      c.textAlign='left'; c.fillStyle='#64748B'; c.font='27px Arial'; c.fillText('NO. KWITANSI',70,445);
+      c.fillStyle='#0F172A'; c.font='bold 31px Arial'; c.fillText(r.receipt,70,485);
+      c.textAlign='right'; c.fillStyle='#64748B'; c.font='25px Arial'; c.fillText('TANGGAL PEMBAYARAN',1010,435);
+      c.fillStyle='#0F172A'; c.font='bold 28px Arial'; c.fillText(r.date,1010,472);
+      c.fillStyle='#64748B'; c.font='23px Arial'; c.fillText('WAKTU PENCATATAN',1010,510);
+      c.fillStyle='#0F172A'; c.font='bold 21px Arial'; c.fillText(r.recordedAt,1010,540);
+      c.textAlign='left'; c.fillStyle='#64748B'; c.font='27px Arial'; c.fillText('WARGA / RUMAH',70,555);
+      c.fillStyle='#0F172A'; c.font='bold 34px Arial'; c.fillText(r.warga,70,600);
       c.strokeStyle='#CBD5E1'; c.setLineDash([8,8]); c.beginPath(); c.moveTo(70,650); c.lineTo(1010,650); c.stroke(); c.setLineDash([]);
-      c.fillStyle='#1E3A8A'; c.font='bold 26px Arial'; c.fillText('RINCIAN PEMBAYARAN',70,710);
+      c.fillStyle='#1E3A8A'; c.font='bold 29px Arial'; c.fillText('RINCIAN PEMBAYARAN',70,710);
       let y=750;
       const rowStep=Math.min(48,Math.max(28,Math.floor(390/Math.max(1,r.rows.length))));
       r.rows.forEach((x)=>{
-        c.fillStyle='#0F172A'; c.font='bold 22px Arial'; c.textAlign='left';
+        c.fillStyle='#0F172A'; c.font='bold 26px Arial'; c.textAlign='left';
         c.fillText(`${x.name} · ${x.period}`,70,y,700);
-        c.fillStyle='#0F172A'; c.font='bold 23px Arial'; c.textAlign='right'; c.fillText(formatRp(x.amount),1010,y);
+        c.fillStyle='#0F172A'; c.font='bold 26px Arial'; c.textAlign='right'; c.fillText(formatRp(x.amount),1010,y);
         y+=rowStep;
       });
       y=Math.max(y+28,930);
       c.fillStyle='#EFF6FF'; c.fillRect(70,y,940,82);
-      c.fillStyle='#1E3A8A'; c.font='bold 27px Arial'; c.textAlign='left'; c.fillText('TOTAL DIBAYAR',100,y+51);
+      c.fillStyle='#1E3A8A'; c.font='bold 30px Arial'; c.textAlign='left'; c.fillText('TOTAL DIBAYAR',100,y+51);
       c.textAlign='right'; c.fillText(formatRp(r.total),980,y+51);
       y+=125;
-      c.fillStyle='#64748B'; c.font='22px Arial'; c.textAlign='left'; c.fillText('Metode Pembayaran',70,y);
-      c.fillStyle='#0F172A'; c.font='bold 24px Arial'; c.fillText(r.method,70,y+36);
-      c.textAlign='right'; c.fillStyle='#64748B'; c.font='22px Arial'; c.fillText('Penerima',1010,y);
-      c.fillStyle='#0F172A'; c.font='bold 24px Arial'; c.fillText(r.officer,1010,y+36);
+      c.fillStyle='#64748B'; c.font='25px Arial'; c.textAlign='left'; c.fillText('Metode Pembayaran',70,y);
+      c.fillStyle='#0F172A'; c.font='bold 27px Arial'; c.fillText(r.method,70,y+36);
+      c.textAlign='right'; c.fillStyle='#64748B'; c.font='25px Arial'; c.fillText('Penerima',1010,y);
+      c.fillStyle='#0F172A'; c.font='bold 27px Arial'; c.fillText(r.officer,1010,y+36);
       c.strokeStyle='#E2E8F0'; c.beginPath(); c.moveTo(70,1360); c.lineTo(1010,1360); c.stroke();
-      c.textAlign='center'; c.fillStyle='#64748B'; c.font='20px Arial'; c.fillText('Terima kasih telah memenuhi kewajiban iuran warga.',540,1400);
+      c.textAlign='center'; c.fillStyle='#64748B'; c.font='22px Arial'; c.fillText('Terima kasih telah memenuhi kewajiban iuran warga.',540,1400);
       return canvas;
     }
 
