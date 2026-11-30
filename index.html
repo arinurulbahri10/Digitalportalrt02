@@ -722,10 +722,15 @@
     /* Penyempurnaan hierarki dan keterbacaan komponen */
     .lainnya-screen > *, .iuran-screen > *, .kas-screen > *, .dashboard-screen > * { min-width: 0; }
     /* Urutan Iuran: judul dan periode terpilih dikenalkan sebelum panel pengelolaan. */
+    /* Urutan halaman Iuran: judul, periode, kelola periode, progres,
+       daftar warga, lalu riwayat pembayaran di bagian paling bawah. */
     .iuran-screen > :nth-child(2) { order: 1; }
     .iuran-screen > :nth-child(3) { order: 2; }
     .iuran-screen > :nth-child(1) { order: 3; }
     .iuran-screen > :nth-child(4) { order: 4; }
+    .iuran-screen > :nth-child(6) { order: 5; }
+    .iuran-screen > :nth-child(7) { order: 6; }
+    .iuran-screen > :nth-child(5) { order: 7; }
     .scroll-dropdown-header { min-width: 0; }
     .scroll-dropdown-header > button { min-width: 0; }
     .scroll-dropdown-header > div { min-width: 0; }
