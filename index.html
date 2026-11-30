@@ -694,16 +694,16 @@
     /* Print Stylesheet: cetak hanya dokumen yang sedang terbuka di modal */
     @page { size: A4 portrait; margin: 14mm; }
     @media print {
+      @page { size: A4 portrait; margin: 12mm; }
       html, body { width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #FFFFFF !important; }
       body * { visibility: hidden !important; }
-      #modalBackdrop, #modalBackdrop * { visibility: visible !important; }
-      #mainContainer, #bottomNav, .toast-banner { display: none !important; }
-      #modalBackdrop { display: block !important; position: absolute !important; inset: 0 !important; width: 100% !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; background: #FFFFFF !important; }
-      #modalBackdrop .modal-sheet { display: block !important; position: static !important; width: 100% !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #FFFFFF !important; }
+      #modalBackdrop { display: block !important; position: static !important; width: 100% !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; background: #FFFFFF !important; }
+      #modalBackdrop .modal-sheet, #modalBackdrop .modal-body { display: block !important; position: static !important; width: 100% !important; max-width: none !important; max-height: none !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #FFFFFF !important; }
       #modalBackdrop .modal-header, #modalBackdrop .modal-footer, #modalBackdrop .no-print { display: none !important; }
-      #modalBackdrop .modal-body { display: block !important; width: 100% !important; max-height: none !important; height: auto !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; }
-      #modalBackdrop .modal-body > div { break-inside: avoid; }
-      button { display: none !important; }
+      #modalBackdrop .print-document, #modalBackdrop .print-document * { visibility: visible !important; }
+      #modalBackdrop .print-document { display: block !important; width: 100% !important; max-width: 186mm !important; margin: 0 auto !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; break-inside: auto !important; page-break-inside: auto !important; }
+      #modalBackdrop .print-document * { box-sizing: border-box !important; }
+      #mainContainer, #bottomNav, .toast-banner, button { display: none !important; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
   </style>
@@ -763,7 +763,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.87.3/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
     // =========================================================================
     // 1. IKON FLAT MINIMALIST (INLINE SVG STROKE 1.8PX, ROUND CAPS & JOINS)
     // =========================================================================
@@ -3351,7 +3352,7 @@ function syncSheet(ss, name, headers, rows) {
         `,
         footerHtml: `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" onclick="window.print()" class="btn-outline-blue">
+            <button type="button" onclick="exportDocumentPdf('surat', '${ag.id}')" class="btn-outline-blue">
               ${svgIcon('printer', 15)}
               <span>Cetak / PDF</span>
             </button>
@@ -3889,6 +3890,10 @@ function syncSheet(ss, name, headers, rows) {
     }
 
     function openTambahAgendaModal() {
+      if (!appData.rtConfig.ketuaRt) {
+        showToast('Nama Ketua RT belum diatur. Lengkapi dahulu di Pengaturan RT.');
+        return;
+      }
       openModal({
         title: 'Buat Pengumuman / Agenda Baru',
         subtitle: 'Dapat langsung dicetak ke Surat Undangan & dibagikan ke WA',
@@ -3910,7 +3915,7 @@ function syncSheet(ss, name, headers, rows) {
               </div>
               <div>
                 <label style="display:block;font-size:12px;font-weight:700;margin-bottom:3px;">Penanggung Jawab</label>
-                <input id="agPj" type="text" class="input-field" value="${esc(ui.currentUser.nama)}" required />
+                <input id="agPj" type="text" class="input-field" value="${esc(appData.rtConfig.ketuaRt || 'Nama Ketua RT belum diatur')}" readonly required />
               </div>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -3951,7 +3956,7 @@ function syncSheet(ss, name, headers, rows) {
       const payload = {
         judul: document.getElementById('agTitle').value.trim(),
         kategori: document.getElementById('agCat').value,
-        penanggung_jawab: document.getElementById('agPj').value.trim(),
+        penanggung_jawab: appData.rtConfig.ketuaRt || '',
         tanggal: document.getElementById('agDate').value.trim(),
         waktu: document.getElementById('agTime').value.trim(),
         lokasi: document.getElementById('agLoc').value.trim(),
@@ -3970,6 +3975,57 @@ function syncSheet(ss, name, headers, rows) {
         console.error('Simpan pengumuman gagal:', err);
         if (button) { button.disabled = false; button.textContent = 'Simpan Pengumuman'; }
         showToast(`Gagal menyimpan pengumuman: ${err.message || 'Periksa koneksi dan hak akses.'}`);
+      }
+    }
+
+    function openEditAgendaModal(agendaId) {
+      const ag = appData.agendas.find(a => a.id === agendaId);
+      if (!ag) return;
+      openModal({
+        title: 'Edit Pengumuman / Agenda',
+        subtitle: 'Periksa dan sesuaikan isi sebelum dibagikan',
+        bodyHtml: `
+          <form id="editAgendaForm" onsubmit="updateAgenda(event, '${ag.id}')" style="display:flex;flex-direction:column;gap:10px;">
+            <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:3px;">Judul</label><input id="editAgTitle" class="input-field" value="${esc(ag.title)}" required /></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:3px;">Kategori</label><select id="editAgCat" class="input-field"><option ${ag.category==='Pengumuman'?'selected':''}>Pengumuman</option><option ${ag.category==='Kebersihan'?'selected':''}>Kebersihan</option><option ${ag.category==='Rapat Warga'?'selected':''}>Rapat Warga</option><option ${ag.category==='Keamanan'?'selected':''}>Keamanan</option></select></div>
+              <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:3px;">Penanggung Jawab</label><input class="input-field" value="${esc(appData.rtConfig.ketuaRt || '')}" readonly /></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:3px;">Hari & Tanggal</label><input id="editAgDate" class="input-field" value="${esc(ag.date)}" required /></div>
+              <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:3px;">Waktu</label><input id="editAgTime" class="input-field" value="${esc(ag.time)}" required /></div>
+            </div>
+            <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:3px;">Lokasi</label><input id="editAgLoc" class="input-field" value="${esc(ag.location)}" required /></div>
+            <div><label style="display:block;font-size:12px;font-weight:700;margin-bottom:3px;">Isi Pengumuman</label><textarea id="editAgNote" rows="5" class="input-field" required>${esc(ag.note)}</textarea></div>
+          </form>`,
+        footerHtml: `<button type="submit" form="editAgendaForm" class="btn-primary w-full">Simpan Perubahan</button>`
+      });
+    }
+
+    async function updateAgenda(e, agendaId) {
+      e.preventDefault();
+      const ag = appData.agendas.find(a => a.id === agendaId);
+      if (!ag || !supabaseClient) return;
+      const payload = {
+        judul: document.getElementById('editAgTitle').value.trim(),
+        kategori: document.getElementById('editAgCat').value,
+        penanggung_jawab: appData.rtConfig.ketuaRt || '',
+        tanggal: document.getElementById('editAgDate').value.trim(),
+        waktu: document.getElementById('editAgTime').value.trim(),
+        lokasi: document.getElementById('editAgLoc').value.trim(),
+        isi: document.getElementById('editAgNote').value.trim(),
+        updated_at: new Date().toISOString()
+      };
+      try {
+        const { error } = await supabaseClient.from('pengumuman_rt').update(payload).eq('id', ag.dbId);
+        if (error) throw error;
+        await loadPortalData();
+        renderApp();
+        openAgendaDetailModal(String(ag.id));
+        showToast('Pengumuman berhasil diperbarui.', 'success');
+      } catch (err) {
+        console.error('Update pengumuman gagal:', err);
+        showToast(`Gagal memperbarui pengumuman: ${err.message || 'Periksa hak akses.'}`);
       }
     }
 
@@ -3992,6 +4048,7 @@ function syncSheet(ss, name, headers, rows) {
               ${esc(ag.note)}
             </div>
 
+            ${ui.currentUser ? `<button type="button" onclick="openEditAgendaModal('${ag.id}')" class="btn-outline-blue w-full">Edit Isi Pengumuman</button>` : ''}
             <button type="button" onclick="openSuratUndanganModal('${ag.id}')" class="btn-outline-blue w-full">
               ${svgIcon('doc', 16)}
               <span>Lihat Surat Undangan Resmi (PDF / PNG)</span>
@@ -4018,7 +4075,7 @@ function syncSheet(ss, name, headers, rows) {
         title: 'Surat Undangan Resmi',
         subtitle: 'Pratinjau dokumen siap cetak PDF / ekspor PNG',
         bodyHtml: `
-          <div style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;padding:16px;font-size:11.5px;color:#0F172A;line-height:1.5;">
+          <div class="print-document" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;padding:16px;font-size:11.5px;color:#0F172A;line-height:1.5;">
             <div style="text-align:center;border-bottom:2.5px solid #1E3A8A;padding-bottom:8px;margin-bottom:10px;">
               <p style="font-size:13px;font-weight:800;color:#172554;text-transform:uppercase;">
                 PENGURUS ${esc(cfg.rtRw)} · ${esc(cfg.kelurahan).toUpperCase()}
@@ -4074,9 +4131,9 @@ function syncSheet(ss, name, headers, rows) {
         `,
         footerHtml: `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" onclick="window.print()" class="btn-outline-blue">
+            <button type="button" onclick="exportDocumentPdf('laporan', '${ui.reportPeriodMode}')" class="btn-outline-blue">
               ${svgIcon('printer', 15)}
-              <span>Unduh / Cetak PDF</span>
+              <span>Ekspor PDF</span>
             </button>
             <button type="button" onclick="exportDocumentPng('surat', '${ag.id}')" class="btn-primary">
               ${svgIcon('image', 15)}
@@ -4090,6 +4147,54 @@ function syncSheet(ss, name, headers, rows) {
     // -------------------------------------------------------------------------
     // J. LAPORAN KEUANGAN PER BULAN & PER TAHUN + KOP SURAT + TTD + PDF & PNG
     // -------------------------------------------------------------------------
+    async function exportDocumentPdf(docType, param) {
+      const source = document.querySelector('#modalBackdrop .print-document');
+      if (!source) { showToast('Dokumen belum siap diekspor.'); return; }
+      if (typeof window.html2pdf !== 'function') {
+        showToast('Mesin ekspor PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
+        return;
+      }
+      const clone = source.cloneNode(true);
+      Object.assign(clone.style, {
+        width: '186mm', maxWidth: '186mm', margin: '0', padding: '12mm',
+        background: '#FFFFFF', color: '#0F172A', border: '0',
+        borderRadius: '0', boxShadow: 'none', overflow: 'visible'
+      });
+      const holder = document.createElement('div');
+      Object.assign(holder.style, {
+        position: 'fixed', left: '-10000px', top: '0',
+        width: '210mm', background: '#FFFFFF'
+      });
+      holder.appendChild(clone);
+      document.body.appendChild(holder);
+      const filename = docType === 'laporan'
+        ? `laporan-kas-${param}-rt02-rw03-pabuaran.pdf`
+        : 'pengumuman-rt02-rw03-pabuaran.pdf';
+      try {
+        showToast('Sedang menyiapkan dokumen PDF...');
+        await window.html2pdf().set({
+          margin: 0, filename,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#FFFFFF', scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] }
+        }).from(clone).save();
+        showToast('Dokumen PDF berhasil dibuat.');
+      } catch (err) {
+        console.error('Ekspor PDF gagal:', err);
+        showToast(`Ekspor PDF gagal: ${err.message || 'Silakan coba lagi.'}`);
+      } finally { holder.remove(); }
+    }
+
+    function printOfficialDocument() {
+      const backdrop = document.getElementById('modalBackdrop');
+      if (!backdrop || !backdrop.querySelector('.print-document')) {
+        showToast('Dokumen belum siap dicetak.');
+        return;
+      }
+      window.print();
+    }
+
     function openLaporanKeuanganModal() {
       const cfg = appData.rtConfig;
       const monthObj = getMonthObj();
@@ -4130,7 +4235,7 @@ function syncSheet(ss, name, headers, rows) {
               </button>
             </div>
 
-            <div style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;padding:16px;font-size:11.5px;color:#0F172A;line-height:1.45;">
+            <div class="print-document" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;padding:16px;font-size:11.5px;color:#0F172A;line-height:1.45;">
               <div style="text-align:center;border-bottom:2.5px solid #1E3A8A;padding-bottom:8px;margin-bottom:10px;">
                 <p style="font-size:13px;font-weight:800;color:#172554;text-transform:uppercase;">
                   PENGURUS ${esc(cfg.rtRw)} · ${esc(cfg.kelurahan).toUpperCase()}
@@ -4191,7 +4296,7 @@ function syncSheet(ss, name, headers, rows) {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <button type="button" onclick="window.print()" class="btn-outline-blue">
               ${svgIcon('printer', 15)}
-              <span>Share / Unduh PDF</span>
+              <span>Ekspor PDF</span>
             </button>
             <button type="button" onclick="exportDocumentPng('laporan', '${ui.reportPeriodMode}')" class="btn-primary">
               ${svgIcon('image', 15)}
@@ -4298,6 +4403,7 @@ function syncSheet(ss, name, headers, rows) {
         else expenseRows.slice(0,5).forEach(([name, amount], i) => ctx.fillText(`• ${name} : ${formatRp(amount)}`, 100, 710 + i*35));
       } else {
         const ag = appData.agendas.find((a) => a.id === param) || appData.agendas[0];
+        if (!ag) { showToast('Pengumuman tidak ditemukan.'); return; }
         ctx.fillStyle = '#0F172A';
         ctx.font = 'bold 24px sans-serif';
         ctx.fillText('SURAT UNDANGAN RESMI WARGA', 450, 235);
@@ -4308,10 +4414,27 @@ function syncSheet(ss, name, headers, rows) {
         ctx.fillText('Nomor   : 009/RT02-RW03/PBR/XI/2026', 85, 290);
         ctx.fillText(`Perihal : Undangan ${ag.title}`, 85, 322);
         ctx.fillText(`Kepada Yth. Bapak/Ibu Warga ${cfg.rtRw} ${cfg.kelurahan}`, 85, 375);
+        ctx.fillText(`Kategori : ${ag.category}`, 105, 395);
         ctx.fillText(`Hari / Tanggal : ${ag.date}`, 105, 435);
         ctx.fillText(`Waktu          : ${ag.time}`, 105, 470);
         ctx.fillText(`Tempat         : ${ag.location}`, 105, 505);
         ctx.fillText(`Acara          : ${ag.title}`, 105, 540);
+        ctx.fillStyle = '#1E3A8A';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText('Isi Pengumuman:', 85, 600);
+        ctx.fillStyle = '#334155';
+        ctx.font = '17px sans-serif';
+        const words = String(ag.note || '').split(/\\s+/);
+        let line = '', lineY = 635;
+        words.forEach(word => {
+          const test = line ? `${line} ${word}` : word;
+          if (ctx.measureText(test).width > 720 && line) {
+            ctx.fillText(line, 100, lineY);
+            line = word;
+            lineY += 28;
+          } else line = test;
+        });
+        if (line) ctx.fillText(line, 100, lineY);
       }
 
       ctx.textAlign = 'center';
