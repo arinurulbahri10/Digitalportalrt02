@@ -2975,16 +2975,22 @@
       if (!isAdministrator()) { showToast('Akses ditolak: hanya Super Admin yang dapat menghapus data warga.'); return; }
       const warga = appData.wargaList.find(w => w.dbId === dbId);
       if (!warga) { showToast('Data warga tidak ditemukan. Muat ulang halaman.'); return; }
-      if (!confirm(`Hapus data kepala keluarga ${warga.nama} (${warga.blok})? Tindakan ini tidak dapat dibatalkan.`)) return;
+      if (!confirm(`Hapus data kepala keluarga ${warga.nama} (${warga.blok})?\n\nPenghapusan permanen hanya dapat dilakukan jika data belum memiliki keterkaitan tagihan atau pembayaran. Jika sudah memiliki riwayat, gunakan Edit lalu ubah Status Hunian menjadi Tidak Aktif.`)) return;
       try {
         const {data,error} = await supabaseClient.rpc('hapus_keluarga',{p_id:dbId});
         if (error) throw error;
         if (!data || !data.length) throw new Error('Database tidak mengembalikan konfirmasi penghapusan.');
         await loadPortalData(); renderApp();
-        showToast(`Data ${warga.nama} berhasil dihapus.`);
+        showToast(`Data ${warga.nama} berhasil dihapus.`, 'success');
       } catch (err) {
         console.error('Hapus warga gagal:',err);
-        showToast(`Gagal menghapus data warga: ${err.message || 'Kesalahan tidak diketahui'}`);
+        const detail = `${err?.message || ''} ${err?.details || ''} ${err?.hint || ''}`.toLowerCase();
+        const terkaitRiwayat = err?.code === '23503' || detail.includes('tagihan_iuran_id_kk_fkey') || detail.includes('foreign key constraint');
+        if (terkaitRiwayat) {
+          showToast('Data warga tidak dapat dihapus karena sudah memiliki riwayat tagihan atau pembayaran. Silakan pilih Edit, lalu ubah Status Hunian menjadi Tidak Aktif.');
+        } else {
+          showToast(`Gagal menghapus data warga: ${err.message || 'Kesalahan tidak diketahui'}`);
+        }
       }
     }
 
@@ -3122,7 +3128,7 @@
       const input = document.getElementById('staffNewEmail');
       const email = (input?.value || '').trim().toLowerCase();
       if (!account) { showToast('Data akun tidak ditemukan.'); return; }
-      if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
         showToast('Masukkan alamat email yang valid.');
         input?.focus();
         return;
