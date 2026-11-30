@@ -4261,32 +4261,36 @@ function syncSheet(ss, name, headers, rows) {
         showToast('Mesin ekspor PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
         return;
       }
+
       const clone = source.cloneNode(true);
       Object.assign(clone.style, {
-        width: '186mm', maxWidth: '186mm', margin: '0', padding: '12mm', boxSizing: 'content-box',
+        width: '186mm', maxWidth: '186mm', minWidth: '186mm',
+        margin: '0', padding: '0', boxSizing: 'border-box',
         background: '#FFFFFF', color: '#0F172A', border: '0',
         borderRadius: '0', boxShadow: 'none', overflow: 'visible'
       });
       const holder = document.createElement('div');
       Object.assign(holder.style, {
         position: 'fixed', left: '-10000px', top: '0',
-        width: '210mm', background: '#FFFFFF'
+        width: '186mm', background: '#FFFFFF'
       });
       holder.appendChild(clone);
       document.body.appendChild(holder);
+
       const filename = docType === 'laporan'
-        ? `laporan-kas-${param}-rt02-rw03-pabuaran.pdf`
-        : 'pengumuman-rt02-rw03-pabuaran.pdf';
+        ? `laporan-keuangan-${param}-rt02-rw03-pabuaran.pdf`
+        : 'surat-undangan-rt02-rw03-pabuaran.pdf';
       try {
-        showToast('Sedang menyiapkan dokumen PDF...');
+        showToast('Sedang menyiapkan PDF A4 satu halaman...');
         await window.html2pdf().set({
-          margin: 0, filename,
+          margin: [10, 12, 10, 12],
+          filename,
           image: { type: 'jpeg', quality: 0.98 },
           html2canvas: { scale: 2, useCORS: true, backgroundColor: '#FFFFFF', scrollY: 0 },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-          pagebreak: { mode: ['css', 'legacy'] }
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
         }).from(clone).save();
-        showToast('Dokumen PDF berhasil dibuat.');
+        showToast('PDF A4 berhasil dibuat.');
       } catch (err) {
         console.error('Ekspor PDF gagal:', err);
         showToast(`Ekspor PDF gagal: ${err.message || 'Silakan coba lagi.'}`);
@@ -4313,102 +4317,97 @@ function syncSheet(ss, name, headers, rows) {
       const totalExpense = kas.expense;
       const saldoAwal = kas.saldoAwal;
       const saldoAkhir = kas.saldoAkhir;
-      const expenseByCategory = {};
-      kas.list.filter(t => t.type === 'expense').forEach(t => {
-        const key = t.category || 'Lain-lain';
-        expenseByCategory[key] = (expenseByCategory[key] || 0) + Number(t.amount || 0);
-      });
-      const expenseRows = Object.entries(expenseByCategory).sort((a,b) => b[1]-a[1]);
+
+      const groupByCategory = (type) => {
+        const grouped = {};
+        kas.list.filter(t => t.type === type).forEach(t => {
+          const name = t.category || 'Lain-lain';
+          grouped[name] = (grouped[name] || 0) + Number(t.amount || 0);
+        });
+        return Object.entries(grouped).sort((a,b) => b[1]-a[1]);
+      };
+      const incomeRows = groupByCategory('income');
+      const expenseRows = groupByCategory('expense');
+      const renderRows = (rows, emptyText, color) => rows.length
+        ? rows.map(([name, amount], i) => `<tr>
+            <td style="width:7%;text-align:center;">${i + 1}</td>
+            <td style="width:63%;">${esc(name)}</td>
+            <td style="width:30%;text-align:right;color:${color};font-weight:700;white-space:nowrap;">${formatRp(amount)}</td>
+          </tr>`).join('')
+        : `<tr><td colspan="3" style="text-align:center;color:#64748B;">${emptyText}</td></tr>`;
 
       openModal({
         title: 'Laporan Keuangan Resmi',
-        subtitle: 'Lengkap Kop Surat, TTD Pengurus, Share PDF & PNG',
+        subtitle: 'Format A4 satu halaman · rincian per kategori · kop surat dan pengesahan',
         bodyHtml: `
           <div style="display:flex;flex-direction:column;gap:12px;">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#F1F5F9;padding:4px;border-radius:12px;">
-              <button
-                type="button"
-                onclick="ui.reportPeriodMode='month'; openLaporanKeuanganModal();"
-                style="padding:7px;border-radius:9px;font-size:12px;font-weight:700;background:${!isYear ? 'var(--royal-blue)' : 'transparent'};color:${!isYear ? '#FFFFFF' : 'var(--text-secondary)'};"
-              >
+              <button type="button" onclick="ui.reportPeriodMode='month'; openLaporanKeuanganModal();"
+                style="padding:7px;border-radius:9px;font-size:12px;font-weight:700;background:${!isYear ? 'var(--royal-blue)' : 'transparent'};color:${!isYear ? '#FFFFFF' : 'var(--text-secondary)'};">
                 Laporan Per Bulan (${esc(monthObj.short)})
               </button>
-              <button
-                type="button"
-                onclick="ui.reportPeriodMode='year'; openLaporanKeuanganModal();"
-                style="padding:7px;border-radius:9px;font-size:12px;font-weight:700;background:${isYear ? 'var(--royal-blue)' : 'transparent'};color:${isYear ? '#FFFFFF' : 'var(--text-secondary)'};"
-              >
+              <button type="button" onclick="ui.reportPeriodMode='year'; openLaporanKeuanganModal();"
+                style="padding:7px;border-radius:9px;font-size:12px;font-weight:700;background:${isYear ? 'var(--royal-blue)' : 'transparent'};color:${isYear ? '#FFFFFF' : 'var(--text-secondary)'};">
                 Laporan Per Tahun (${reportYear})
               </button>
             </div>
 
-            <div class="print-document" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;padding:16px;font-size:11.5px;color:#0F172A;line-height:1.45;">
-              <div style="text-align:center;border-bottom:2.5px solid #1E3A8A;padding-bottom:8px;margin-bottom:10px;">
-                <p style="font-size:13px;font-weight:800;color:#172554;text-transform:uppercase;">
-                  PENGURUS ${esc(cfg.rtRw)} · ${esc(cfg.kelurahan).toUpperCase()}
-                </p>
-                <p style="font-size:11.5px;font-weight:700;color:#1E3A8A;text-transform:uppercase;">
-                  ${esc(cfg.kecamatan).toUpperCase()}, ${esc(cfg.kabupaten).toUpperCase()}
-                </p>
-                <p style="font-size:10px;color:#475569;">${esc(cfg.alamatKop)}</p>
+            <div class="print-document" style="width:100%;max-width:186mm;margin:0 auto;background:#FFFFFF;padding:7mm 8mm;box-sizing:border-box;font-family:Arial,sans-serif;font-size:9pt;line-height:1.25;color:#0F172A;">
+              <div style="text-align:center;border-bottom:2px solid #1E3A8A;padding-bottom:5px;margin-bottom:7px;">
+                <div style="font-size:11pt;font-weight:800;color:#172554;text-transform:uppercase;">PENGURUS ${esc(cfg.rtRw)} · ${esc(cfg.kelurahan).toUpperCase()}</div>
+                <div style="font-size:9.5pt;font-weight:700;color:#1E3A8A;text-transform:uppercase;">${esc(cfg.kecamatan).toUpperCase()}, ${esc(cfg.kabupaten).toUpperCase()}</div>
+                <div style="font-size:8pt;color:#475569;">${esc(cfg.alamatKop)}</div>
               </div>
 
-              <div style="text-align:center;margin-bottom:12px;">
-                <p style="font-size:12.5px;font-weight:800;text-decoration:underline;">LAPORAN PERTANGGUNGJAWABAN KAS</p>
-                <p style="font-size:11px;font-weight:700;color:#1E3A8A;">${periodTitle}</p>
+              <div style="text-align:center;margin-bottom:8px;">
+                <div style="font-size:11pt;font-weight:800;text-decoration:underline;">LAPORAN PERTANGGUNGJAWABAN KEUANGAN</div>
+                <div style="font-size:9pt;font-weight:700;color:#1E3A8A;margin-top:2px;">${periodTitle}</div>
               </div>
 
-              <div style="border:1px solid #CBD5E1;border-radius:10px;overflow:hidden;margin-bottom:12px;">
-                <div style="display:flex;justify-content:space-between;padding:7px 10px;background:#F8FAFC;border-bottom:1px solid #E2E8F0;">
-                  <span>Saldo Awal Periode</span>
-                  <strong>${formatRp(saldoAwal)}</strong>
-                </div>
-                <div style="display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #E2E8F0;">
-                  <span>Total Pemasukan Kas</span>
-                  <strong class="text-income">+ ${formatRp(totalIncome)}</strong>
-                </div>
-                <div style="display:flex;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #E2E8F0;">
-                  <span>Total Pengeluaran Kas</span>
-                  <strong class="text-expense">- ${formatRp(totalExpense)}</strong>
-                </div>
-                <div style="display:flex;justify-content:space-between;padding:8px 10px;background:#EFF6FF;color:#172554;font-weight:800;">
-                  <span>Saldo Akhir Kas</span>
-                  <span>${formatRp(saldoAkhir)}</span>
-                </div>
+              <table style="width:100%;border-collapse:collapse;margin-bottom:8px;font-size:8.5pt;">
+                <tbody>
+                  <tr style="background:#F8FAFC;"><td style="padding:5px 8px;border:1px solid #CBD5E1;">Saldo Awal Periode</td><td style="padding:5px 8px;border:1px solid #CBD5E1;text-align:right;font-weight:700;">${formatRp(saldoAwal)}</td></tr>
+                  <tr><td style="padding:5px 8px;border:1px solid #CBD5E1;">Total Pemasukan</td><td style="padding:5px 8px;border:1px solid #CBD5E1;text-align:right;color:#059669;font-weight:700;">+ ${formatRp(totalIncome)}</td></tr>
+                  <tr><td style="padding:5px 8px;border:1px solid #CBD5E1;">Total Pengeluaran</td><td style="padding:5px 8px;border:1px solid #CBD5E1;text-align:right;color:#DC2626;font-weight:700;">− ${formatRp(totalExpense)}</td></tr>
+                  <tr style="background:#EFF6FF;"><td style="padding:6px 8px;border:1px solid #BFDBFE;font-weight:800;color:#172554;">SALDO AKHIR KAS</td><td style="padding:6px 8px;border:1px solid #BFDBFE;text-align:right;font-weight:800;color:#172554;">${formatRp(saldoAkhir)}</td></tr>
+                </tbody>
+              </table>
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:8px;">
+                <section style="min-width:0;">
+                  <div style="font-size:8.5pt;font-weight:800;color:#047857;border-bottom:1px solid #A7F3D0;padding:0 0 4px;margin-bottom:4px;">A. RINCIAN PEMASUKAN</div>
+                  <table style="width:100%;border-collapse:collapse;font-size:7.5pt;">
+                    <thead><tr style="background:#ECFDF5;"><th style="padding:4px;border:1px solid #D1FAE5;width:7%;">No</th><th style="padding:4px;border:1px solid #D1FAE5;text-align:left;">Kategori</th><th style="padding:4px;border:1px solid #D1FAE5;text-align:right;">Jumlah</th></tr></thead>
+                    <tbody>${renderRows(incomeRows, 'Tidak ada pemasukan', '#047857')}</tbody>
+                    <tfoot><tr style="background:#F0FDF4;font-weight:800;"><td colspan="2" style="padding:4px;border:1px solid #D1FAE5;">TOTAL</td><td style="padding:4px;border:1px solid #D1FAE5;text-align:right;color:#047857;">${formatRp(totalIncome)}</td></tr></tfoot>
+                  </table>
+                </section>
+                <section style="min-width:0;">
+                  <div style="font-size:8.5pt;font-weight:800;color:#B45309;border-bottom:1px solid #FDE68A;padding:0 0 4px;margin-bottom:4px;">B. RINCIAN PENGELUARAN</div>
+                  <table style="width:100%;border-collapse:collapse;font-size:7.5pt;">
+                    <thead><tr style="background:#FFFBEB;"><th style="padding:4px;border:1px solid #FDE68A;width:7%;">No</th><th style="padding:4px;border:1px solid #FDE68A;text-align:left;">Kategori</th><th style="padding:4px;border:1px solid #FDE68A;text-align:right;">Jumlah</th></tr></thead>
+                    <tbody>${renderRows(expenseRows, 'Tidak ada pengeluaran', '#B45309')}</tbody>
+                    <tfoot><tr style="background:#FFFBEB;font-weight:800;"><td colspan="2" style="padding:4px;border:1px solid #FDE68A;">TOTAL</td><td style="padding:4px;border:1px solid #FDE68A;text-align:right;color:#B45309;">${formatRp(totalExpense)}</td></tr></tfoot>
+                  </table>
+                </section>
               </div>
 
-              <p style="font-weight:800;font-size:11px;color:#1E3A8A;margin-bottom:4px;">Rincian Alokasi Pengeluaran:</p>
-              <div style="display:flex;flex-direction:column;gap:4px;font-size:11px;margin-bottom:12px;padding-left:6px;">
-                ${expenseRows.length ? expenseRows.map(([name, amount]) => `<div class="flex justify-between"><span>• ${esc(name)}</span><strong>${formatRp(amount)}</strong></div>`).join('') : '<div style="color:#64748B;">Belum ada pengeluaran pada periode ini.</div>'}
+              <div style="font-size:8pt;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:4px;padding:5px 7px;margin-bottom:8px;">
+                <strong>Rekapitulasi:</strong> Saldo awal ${formatRp(saldoAwal)} + pemasukan ${formatRp(totalIncome)} − pengeluaran ${formatRp(totalExpense)} = <strong>${formatRp(saldoAkhir)}</strong>.
               </div>
 
-              <p style="font-size:10.5px;color:#475569;text-align:right;margin-bottom:8px;">
-                Cibinong, ${new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' })}
-              </p>
-
-              <div style="display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:8px;">
-                <div>
-                  <p style="color:#475569;">Mengetahui,<br/>Ketua ${esc(cfg.rtRw)}</p>
-                  <p style="font-weight:800;margin-top:28px;text-decoration:underline;">${esc(cfg.ketuaRt)}</p>
-                </div>
-                <div>
-                  <p style="color:#475569;">Dibuat oleh,<br/>Bendahara ${esc(cfg.rtRw)}</p>
-                  <p style="font-weight:800;margin-top:28px;text-decoration:underline;">${esc(cfg.bendahara)}</p>
-                </div>
+              <div style="display:flex;justify-content:flex-end;font-size:8pt;color:#475569;margin-bottom:3px;">Cibinong, ${new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' })}</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;font-size:8pt;">
+                <div><div>Mengetahui,<br/><strong>Ketua ${esc(cfg.rtRw)}</strong></div><div style="height:38px;"></div><div style="font-weight:800;text-decoration:underline;">${esc(cfg.ketuaRt)}</div></div>
+                <div><div>Dibuat oleh,<br/><strong>Bendahara ${esc(cfg.rtRw)}</strong></div><div style="height:38px;"></div><div style="font-weight:800;text-decoration:underline;">${esc(cfg.bendahara)}</div></div>
               </div>
             </div>
           </div>
         `,
         footerHtml: `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" onclick="exportDocumentPdf('laporan', '${ui.reportPeriodMode}')" class="btn-outline-blue">
-              ${svgIcon('printer', 15)}
-              <span>Ekspor PDF A4</span>
-            </button>
-            <button type="button" onclick="exportDocumentPng('laporan', '${ui.reportPeriodMode}')" class="btn-primary">
-              ${svgIcon('image', 15)}
-              <span>Share / Unduh PNG</span>
-            </button>
+            <button type="button" onclick="exportDocumentPdf('laporan', '${ui.reportPeriodMode}')" class="btn-outline-blue">${svgIcon('printer', 15)}<span>Ekspor PDF A4</span></button>
+            <button type="button" onclick="exportDocumentPng('laporan', '${ui.reportPeriodMode}')" class="btn-primary">${svgIcon('image', 15)}<span>Unduh PNG</span></button>
           </div>
         `
       });
@@ -4417,8 +4416,35 @@ function syncSheet(ss, name, headers, rows) {
     // =========================================================================
     // 11. GENERATOR PNG STANDALONE VIA HTML5 CANVAS (KOP SURAT + TTD PENGURUS)
     // =========================================================================
-    function exportDocumentPng(docType, param) {
+    async function exportDocumentPng(docType, param) {
       const cfg = appData.rtConfig;
+      // Laporan PNG memakai elemen dokumen yang sama dengan pratinjau/PDF agar layout konsisten.
+      if (docType === 'laporan') {
+        const source = document.querySelector('#modalBackdrop .print-document');
+        if (!source) { showToast('Dokumen laporan belum siap diekspor.'); return; }
+        if (typeof window.html2canvas !== 'function') {
+          showToast('Mesin gambar belum termuat. Periksa koneksi internet lalu coba lagi.');
+          return;
+        }
+        try {
+          showToast('Sedang membuat gambar laporan...');
+          const canvasReport = await window.html2canvas(source, {
+            scale: 2, backgroundColor: '#FFFFFF', useCORS: true,
+            logging: false, windowWidth: source.scrollWidth
+          });
+          const linkReport = document.createElement('a');
+          linkReport.download = `laporan-keuangan-${param}-rt02-rw03-pabuaran.png`;
+          linkReport.href = canvasReport.toDataURL('image/png');
+          document.body.appendChild(linkReport);
+          linkReport.click();
+          linkReport.remove();
+          showToast('PNG laporan berhasil dibuat dengan layout yang sama seperti PDF.');
+        } catch (err) {
+          console.error('Ekspor PNG laporan gagal:', err);
+          showToast(`Ekspor PNG gagal: ${err.message || 'Silakan coba lagi.'}`);
+        }
+        return;
+      }
       const canvas = document.createElement('canvas');
       canvas.width = 900;
       canvas.height = 1160;
