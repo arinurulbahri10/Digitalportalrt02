@@ -719,6 +719,33 @@
       .dashboard-screen, .iuran-screen, .kas-screen, .lainnya-screen { gap: 20px !important; }
     }
 
+    /* Penyempurnaan hierarki dan keterbacaan komponen */
+    .lainnya-screen > *, .iuran-screen > *, .kas-screen > *, .dashboard-screen > * { min-width: 0; }
+    /* Urutan Iuran: judul dan periode terpilih dikenalkan sebelum panel pengelolaan. */
+    .iuran-screen > :nth-child(2) { order: 1; }
+    .iuran-screen > :nth-child(3) { order: 2; }
+    .iuran-screen > :nth-child(1) { order: 3; }
+    .iuran-screen > :nth-child(4) { order: 4; }
+    .scroll-dropdown-header { min-width: 0; }
+    .scroll-dropdown-header > button { min-width: 0; }
+    .scroll-dropdown-header > div { min-width: 0; }
+    .nav-btn svg { flex-shrink: 0; }
+    @media (max-width: 639px) {
+      .lainnya-screen { gap: 12px !important; }
+      .lainnya-screen .saldo-hero-card { overflow: hidden; }
+      .lainnya-screen .saldo-hero-card [style*="grid-template-columns:repeat(3,1fr)"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; }
+      .lainnya-screen .saldo-hero-card [style*="grid-template-columns:repeat(3,1fr)"] > div { min-width: 0; overflow-wrap: anywhere; }
+      .lainnya-screen .scroll-dropdown-header { align-items: center; }
+      .lainnya-screen .scroll-dropdown-header > div { gap: 5px !important; }
+      .lainnya-screen .scroll-dropdown-header > div button { white-space: nowrap; }
+      .kas-screen > div:nth-child(3) > div { min-width: 0; }
+    }
+    @media (max-width: 380px) {
+      .lainnya-screen .saldo-hero-card [style*="grid-template-columns:repeat(3,1fr)"] > div p:last-child { font-size: 11px !important; line-height: 1.25; }
+      .lainnya-screen .scroll-dropdown-header > div button { padding-left: 7px !important; padding-right: 7px !important; font-size: 10px !important; }
+      .nav-btn { gap: 2px; }
+    }
+
     /* Ponsel kecil: cegah tombol/filter meluber ke samping */
     @media (max-width: 380px) {
       .main-content { padding-left: 12px; padding-right: 12px; }
@@ -1399,7 +1426,7 @@
               <button id="loginSubmit" type="submit" class="btn-primary w-full" style="margin-top:2px;min-height:46px;">${svgIcon('shield',16)}<span>Masuk Sekarang</span></button>
               <p style="font-size:11px;color:var(--text-muted);line-height:1.5;">Akses ditentukan dari peran akun di database. Jika belum memiliki akun atau belum diberi peran, hubungi Super Admin.</p>
             </form>
-            <div class="card" style="font-size:11px;color:var(--text-muted);line-height:1.55;padding:12px 14px;">${svgIcon('lock',14)} Koneksi terenkripsi melalui Supabase Auth. Tidak ada akun demo atau PIN bawaan pada versi ini.</div>
+            <div class="card" style="font-size:11px;color:var(--text-muted);line-height:1.55;padding:12px 14px;">${svgIcon('lock',14)} Akses portal dilindungi sistem keamanan. Tidak ada akun demo atau PIN bawaan pada versi ini.</div>
           </div>
           <footer class="login-footer">© 2027 RT 02 / RW 03<br/>Pabuaran, Cibinong, Bogor</footer>
         </div>`;
@@ -1615,7 +1642,7 @@
       return `
         <div class="card">
           <div class="flex items-center justify-between gap-2 mb-3">
-            <div><h2 style="font-size:13.5px;font-weight:800;color:var(--deep-blue);">Tren Pemasukan &amp; Pengeluaran</h2><p style="font-size:11px;color:var(--text-muted);">Grafik berdasarkan buku kas Supabase</p></div>
+            <div><h2 style="font-size:13.5px;font-weight:800;color:var(--deep-blue);">Tren Pemasukan &amp; Pengeluaran</h2><p style="font-size:11px;color:var(--text-muted);">Grafik berdasarkan catatan buku kas</p></div>
             <div style="display:inline-flex;background:#F1F5F9;padding:3px;border-radius:10px;border:1px solid var(--border-light);">
               <button type="button" onclick="ui.barChartMode='month'; renderApp();" style="padding:4px 9px;border-radius:8px;font-size:11px;font-weight:700;background:${isMonth ? 'var(--royal-blue)' : 'transparent'};color:${isMonth ? '#FFFFFF' : 'var(--text-secondary)'};">Per Bulan</button>
               <button type="button" onclick="ui.barChartMode='year'; renderApp();" style="padding:4px 9px;border-radius:8px;font-size:11px;font-weight:700;background:${!isMonth ? 'var(--royal-blue)' : 'transparent'};color:${!isMonth ? '#FFFFFF' : 'var(--text-secondary)'};">Per Tahun</button>
@@ -2204,7 +2231,7 @@
                 </div>
                 <div style="background:rgba(255,255,255,0.13);border-radius:12px;padding:8px;text-align:center;">
                   <p style="font-size:10.5px;color:#DBEAFE;">Database</p>
-                  <p style="font-size:13px;font-weight:800;margin-top:1px;">Supabase Aktif</p>
+                  <p style="font-size:13px;font-weight:800;margin-top:1px;">Sistem Aktif</p>
                 </div>
               </div>
             </div>
@@ -2280,7 +2307,7 @@
                 ${svgIcon(ui.wargaDropdownOpen ? 'chevronUp' : 'chevronDown', 15)}
               </button>
 
-              <div class="flex items-center gap-1">
+              <div class="flex items-center gap-1" style="flex-wrap:wrap;justify-content:flex-end;min-width:0;">
                 <button type="button" onclick="openExcelWargaModal()" class="btn-outline-green" style="padding:5px 9px;font-size:11px;">
                   ${svgIcon('doc', 13)}
                   <span>Excel</span>
@@ -2374,14 +2401,14 @@
                 {
                   icon: 'users',
                   title: 'Manajemen Akun Pengurus',
-                  sub: 'Pengelolaan akun melalui Supabase Auth',
+                  sub: 'Kelola akses akun pengurus portal',
                   action: 'openManajemenPetugasModal()'
                 },
                 {
                   icon: 'cloud',
-                  title: 'Koneksi Database Supabase',
-                  sub: 'Autentikasi aktif · data dibaca dari database',
-                  action: "showToast('Koneksi Supabase berhasil digunakan untuk sesi ini.')"
+                  title: 'Status Sistem Portal',
+                  sub: 'Akses pengurus dan data portal tersedia',
+                  action: "showToast('Sistem portal siap digunakan.')"
                 },
                 {
                   icon: 'doc',
