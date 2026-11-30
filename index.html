@@ -802,6 +802,295 @@
       #mainContainer, #bottomNav, .toast-banner, button { display: none !important; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
+  
+    /* ================================================================
+       14. DESKTOP VISUAL REFRESH
+       Fokus: hirarki visual, ruang kosong, tipografi, dan proporsi.
+       Seluruh aturan ini hanya mengatur presentasi, bukan perilaku aplikasi.
+       ================================================================ */
+    @media (min-width: 1024px) {
+      :root {
+        --shadow-card: 0 3px 14px rgba(15, 23, 42, .045);
+      }
+      html, body {
+        background: #F1F5F9;
+        font-size: 14px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      .app-viewport { min-height: 100vh; background: #F1F5F9; }
+      .app-shell { background: #F1F5F9; }
+      .main-content {
+        width: calc(100% - 260px);
+        max-width: 1600px;
+        margin-left: 260px;
+        padding: 34px clamp(32px, 3.2vw, 58px) 56px;
+      }
+      .bottom-nav-wrapper {
+        width: 260px;
+        max-width: 260px;
+        padding: 28px 18px 24px;
+        gap: 22px;
+        background: linear-gradient(180deg, #17499B 0%, #123D88 55%, #0D3274 100%);
+      }
+      .desktop-sidebar-brand { padding: 4px 9px 28px; }
+      .desktop-sidebar-logo { width: 46px; height: 46px; border-radius: 13px; }
+      .desktop-sidebar-brand strong { font-size: 14px; letter-spacing: .035em; }
+      .desktop-sidebar-brand span { font-size: 13px; }
+      .desktop-sidebar-label {
+        font-size: 10px;
+        letter-spacing: .13em;
+        margin: 2px 0 -10px;
+      }
+      .bottom-nav-grid { gap: 6px; }
+      .nav-btn {
+        min-height: 46px;
+        padding: 10px 13px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        transition: background .18s ease, transform .18s ease;
+      }
+      .nav-btn:hover { background: rgba(255,255,255,.10); }
+      .nav-btn.active { background: rgba(255,255,255,.17); }
+      .desktop-sidebar-footer { padding: 16px 8px 2px; }
+
+      .dashboard-screen, .iuran-screen, .kas-screen, .lainnya-screen {
+        gap: 20px !important;
+      }
+      .card, .card-soft-blue, .scroll-dropdown-box {
+        border-radius: 16px !important;
+        box-shadow: var(--shadow-card);
+      }
+      .card { padding: 22px; }
+      .card-soft-blue { padding: 20px; }
+      .dashboard-screen > .card, .dashboard-screen > .card-soft-blue { padding: 22px; }
+      .saldo-hero-card { border-radius: 20px !important; }
+      .main-content h1 { letter-spacing: -.035em; }
+      .main-content h2 { letter-spacing: -.025em; }
+      .main-content h3 { letter-spacing: -.015em; }
+      .main-content p { line-height: 1.55; }
+      .input-field, input, select, textarea {
+        border-radius: 10px;
+      }
+      .btn-primary, .btn-secondary, .btn-danger {
+        min-height: 40px;
+        border-radius: 10px;
+        font-weight: 650;
+      }
+      .table-wrap table { min-width: 0; }
+      .table-wrap th {
+        font-size: 11px;
+        letter-spacing: .045em;
+        text-transform: uppercase;
+        color: #64748B;
+        background: #F8FAFC;
+      }
+      .table-wrap td, .table-wrap th { padding: 12px 14px; }
+      .modal-sheet { border-radius: 20px !important; }
+      .login-page {
+        max-width: 980px;
+        min-height: calc(100vh - 80px);
+        justify-content: center;
+        gap: 0;
+      }
+      .login-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+        align-items: stretch;
+        gap: 0;
+        overflow: hidden;
+        border-radius: 24px;
+        background: #fff;
+        border: 1px solid #E2E8F0;
+        box-shadow: 0 18px 55px rgba(15, 23, 42, .09);
+      }
+      .login-hero {
+        min-height: 100%;
+        display: flex;
+        align-items: center;
+        padding: 42px !important;
+        border-radius: 0 !important;
+      }
+      .login-hero h1 { font-size: clamp(28px, 2.5vw, 38px) !important; line-height: 1.16; }
+      .login-hero .login-subtitle { font-size: 14px !important; }
+      .login-form {
+        align-self: center;
+        margin: 34px;
+        padding: 30px !important;
+        gap: 18px !important;
+        border: 0 !important;
+        box-shadow: none !important;
+      }
+      .login-form h2 { font-size: 21px !important; }
+      .login-form .input-field { min-height: 48px; }
+      .login-content > .card:last-child {
+        grid-column: 1 / -1;
+        margin: 0;
+        border: 0;
+        border-top: 1px solid #E2E8F0;
+        border-radius: 0 !important;
+        background: #F8FAFC;
+        padding: 13px 22px !important;
+      }
+      .login-footer { padding: 18px 8px 0; font-size: 11px; }
+    }
+    @media (min-width: 1440px) {
+      .main-content { margin-left: 260px; width: calc(100% - 260px); }
+    }
+
+  
+    /* DESAIN FINAL DESKTOP — mengikuti mockup yang disetujui.
+       Hanya presentasi visual; tidak mengubah handler, data, atau alur aplikasi. */
+    @media (min-width: 1024px) {
+      :root {
+        --midnight-blue: #102B50;
+        --deep-blue: #173B68;
+        --shadow-card: 0 8px 24px rgba(16, 43, 80, .055);
+      }
+      html, body, .app-viewport, .app-shell { background: #F3F6FA; }
+      .bottom-nav-wrapper {
+        background: linear-gradient(180deg, #102B50 0%, #0C2342 100%) !important;
+        border-right: 1px solid rgba(255,255,255,.08) !important;
+        box-shadow: 5px 0 24px rgba(10, 31, 57, .08) !important;
+        padding: 24px 15px 22px !important;
+      }
+      .desktop-sidebar-brand {
+        padding: 5px 8px 24px !important;
+        border-bottom-color: rgba(255,255,255,.13) !important;
+      }
+      .desktop-sidebar-logo {
+        background: rgba(255,255,255,.12) !important;
+        border: 1px solid rgba(255,255,255,.16);
+      }
+      .desktop-sidebar-label {
+        color: rgba(226,237,250,.55) !important;
+        font-size: 10px !important;
+        font-weight: 700;
+        letter-spacing: .14em !important;
+        margin: 0 8px 2px !important;
+      }
+      .bottom-nav-grid { gap: 5px !important; }
+      .nav-btn {
+        min-height: 43px !important;
+        padding: 9px 12px !important;
+        border-radius: 9px !important;
+        color: #D7E2F0 !important;
+        font-size: 13px !important;
+        font-weight: 550 !important;
+      }
+      .nav-btn.active {
+        color: #fff !important;
+        background: #244C7B !important;
+        box-shadow: none !important;
+      }
+      .nav-btn:hover { background: rgba(255,255,255,.09) !important; }
+      .main-content {
+        max-width: 1640px !important;
+        padding: 30px clamp(30px, 3vw, 54px) 52px !important;
+      }
+      .main-content > * { min-width: 0; }
+      .dashboard-screen, .iuran-screen, .kas-screen, .lainnya-screen {
+        gap: 20px !important;
+      }
+      .card, .card-soft-blue, .scroll-dropdown-box {
+        border: 1px solid #E4EAF2 !important;
+        border-radius: 15px !important;
+        box-shadow: 0 5px 18px rgba(15, 35, 60, .045) !important;
+      }
+      .card { padding: 21px !important; }
+      .card-soft-blue { padding: 20px !important; }
+      .main-content h1 {
+        color: #13233A;
+        font-size: 25px;
+        font-weight: 750;
+        letter-spacing: -.035em;
+      }
+      .main-content h2 { color: #172B45; letter-spacing: -.025em; }
+      .main-content h3 { color: #203651; letter-spacing: -.015em; }
+      .main-content p { line-height: 1.55; }
+      .table-wrap {
+        border: 1px solid #E5EBF3;
+        border-radius: 12px;
+        overflow: auto;
+        background: #fff;
+      }
+      .table-wrap th {
+        color: #65758B !important;
+        background: #F7F9FC !important;
+        font-size: 10px !important;
+        font-weight: 750 !important;
+        letter-spacing: .075em;
+        text-transform: uppercase;
+      }
+      .table-wrap td, .table-wrap th { padding: 12px 14px !important; }
+      .input-field, input, select, textarea { border-radius: 9px; }
+      .btn-primary, .btn-secondary, .btn-danger {
+        min-height: 40px;
+        border-radius: 9px;
+        font-weight: 650;
+      }
+      .modal-sheet { border-radius: 18px !important; }
+      /* Login desktop: panel identitas dan form berdampingan. */
+      .login-page {
+        max-width: 1020px !important;
+        min-height: calc(100vh - 80px) !important;
+        padding: 34px 24px !important;
+        justify-content: center !important;
+      }
+      .login-content {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(390px, .92fr) !important;
+        gap: 0 !important;
+        align-items: stretch !important;
+        overflow: hidden !important;
+        border: 1px solid #E0E8F2;
+        border-radius: 22px !important;
+        background: #fff;
+        box-shadow: 0 18px 48px rgba(16,43,80,.10);
+      }
+      .login-hero {
+        min-height: 500px;
+        display: flex !important;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 48px !important;
+        border-radius: 0 !important;
+        background: linear-gradient(155deg, #102B50 0%, #173F70 68%, #244F7C 100%) !important;
+      }
+      .login-hero h1 {
+        max-width: 420px;
+        color: #fff !important;
+        font-size: clamp(29px, 2.8vw, 39px) !important;
+        line-height: 1.15 !important;
+        letter-spacing: -.035em;
+      }
+      .login-hero .login-subtitle {
+        color: rgba(255,255,255,.82) !important;
+        font-size: 14px !important;
+        line-height: 1.65 !important;
+      }
+      .login-form {
+        align-self: center;
+        margin: 34px !important;
+        padding: 28px !important;
+        gap: 17px !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      .login-form h2 { font-size: 22px !important; color: #142A47; }
+      .login-form .input-field { min-height: 48px; }
+      .login-footer { font-size: 11px; padding-top: 16px; }
+    }
+    @media (min-width: 1024px) and (max-width: 1199px) {
+      .main-content { padding-left: 26px !important; padding-right: 26px !important; }
+      .login-page { max-width: 900px !important; }
+      .login-hero { padding: 34px !important; }
+      .login-form { margin: 24px !important; padding: 20px !important; }
+    }
+
   </style>
 </head>
 <body>
