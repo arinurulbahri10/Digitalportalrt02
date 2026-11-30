@@ -180,6 +180,25 @@
       }
     }
 
+    /* Ponsel: pastikan navigasi selalu melekat pada viewport, termasuk Safari iOS. */
+    @media (max-width: 639px) {
+      #bottomNav.bottom-nav-wrapper {
+        position: fixed !important;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin-left: auto;
+        margin-right: auto;
+        transform: none !important;
+        z-index: 1000;
+        padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        -webkit-transform: translateZ(0);
+      }
+      .main-content {
+        padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
     .bottom-nav-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
