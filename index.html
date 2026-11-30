@@ -830,16 +830,16 @@
     }
 
     /* Print Stylesheet: cetak hanya dokumen yang sedang terbuka di modal */
-    @page { size: A4 portrait; margin: 14mm; }
+    @page { size: A4 portrait; margin: 20mm 20mm 20mm 25mm; }
     @media print {
-      @page { size: A4 portrait; margin: 12mm; }
+      @page { size: A4 portrait; margin: 20mm 20mm 20mm 25mm; }
       html, body { width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #FFFFFF !important; }
       body * { visibility: hidden !important; }
       #modalBackdrop { display: block !important; position: static !important; width: 100% !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; background: #FFFFFF !important; }
       #modalBackdrop .modal-sheet, #modalBackdrop .modal-body { display: block !important; position: static !important; width: 100% !important; max-width: none !important; max-height: none !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #FFFFFF !important; }
       #modalBackdrop .modal-header, #modalBackdrop .modal-footer, #modalBackdrop .no-print { display: none !important; }
       #modalBackdrop .print-document, #modalBackdrop .print-document * { visibility: visible !important; }
-      #modalBackdrop .print-document { display: block !important; width: 100% !important; max-width: 186mm !important; margin: 0 auto !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; break-inside: auto !important; page-break-inside: auto !important; }
+      #modalBackdrop .print-document { display: block !important; width: 100% !important; max-width: 165mm !important; margin: 0 auto !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; break-inside: auto !important; page-break-inside: auto !important; }
       #modalBackdrop .print-document * { box-sizing: border-box !important; }
       #mainContainer, #bottomNav, .toast-banner, button { display: none !important; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -3054,7 +3054,7 @@
                     <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
                       <button type="button" onclick="editingPetugasId='${account.id}';renderManajemenPetugasBody()" class="btn-outline-blue" style="font-size:10px;padding:5px 8px;">Edit nama</button>
                       <button type="button" onclick="openUbahEmailPetugasModal('${account.id}')" class="btn-outline-blue" style="font-size:10px;padding:5px 8px;">Ubah email</button>
-                      <button type="button" onclick="resetPasswordPetugas('${account.id}')" class="btn-outline-blue" style="font-size:10px;padding:5px 8px;">Reset sandi</button>
+                      <button type="button" onclick="openUbahKataSandiPetugasModal('${account.id}')" class="btn-outline-blue" style="font-size:10px;padding:5px 8px;">Ubah kata sandi</button>
                       <button type="button" onclick="toggleStatusPetugas('${account.id}',${account.aktif ? 'false' : 'true'})" class="${account.aktif ? 'btn-outline-blue' : 'btn-primary'}" style="font-size:10px;padding:5px 8px;">${account.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button>
                     </div>
                   </div>`;
@@ -3158,14 +3158,41 @@
       catch (err) { showToast(`Gagal mengubah status: ${err.message}`); }
     }
 
-    async function resetPasswordPetugas(id) {
+    function openUbahKataSandiPetugasModal(id) {
       const account = managedStaffAccounts.find(a => a.id === id);
-      if (!account || !confirm(`Buat tautan reset kata sandi untuk ${account.email}?`)) return;
+      if (!account) return;
+      openModal({
+        title: 'Ubah Kata Sandi',
+        subtitle: `Akun Admin Operasional: ${esc(account.nama || account.email)}`,
+        bodyHtml: `
+          <form onsubmit="event.preventDefault(); simpanKataSandiPetugas('${account.id}');">
+            <label class="form-label" for="staffNewPassword">Kata Sandi Baru</label>
+            <input id="staffNewPassword" class="input-field" type="password" minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter" required>
+            <label class="form-label" for="staffConfirmPassword" style="display:block;margin-top:12px;">Konfirmasi Kata Sandi</label>
+            <input id="staffConfirmPassword" class="input-field" type="password" minlength="8" autocomplete="new-password" placeholder="Ulangi kata sandi baru" required>
+            <p style="font-size:11px;color:var(--text-muted);margin:10px 0 12px;">Kata sandi akan langsung diperbarui. Sampaikan kata sandi sementara kepada petugas secara pribadi.</p>
+            <button id="staffSavePasswordBtn" type="submit" class="btn-primary w-full">Simpan Kata Sandi Baru</button>
+          </form>`
+      });
+    }
+
+    async function simpanKataSandiPetugas(id) {
+      const password = document.getElementById('staffNewPassword')?.value || '';
+      const confirmation = document.getElementById('staffConfirmPassword')?.value || '';
+      if (password.length < 8) return showToast('Kata sandi minimal 8 karakter.');
+      if (password !== confirmation) return showToast('Konfirmasi kata sandi tidak sama.');
+      const button = document.getElementById('staffSavePasswordBtn');
+      if (button) { button.disabled = true; button.textContent = 'Menyimpan...'; }
       try {
-        const data = await callStaffManager({ action: 'reset', id });
-        if (!data.action_link) throw new Error('Tautan reset tidak tersedia. Periksa konfigurasi URL autentikasi Supabase.');
-        openModal({ title: 'Tautan Reset Kata Sandi', subtitle: 'Kirimkan tautan ini secara pribadi kepada petugas', bodyHtml: `<p style="font-size:12px;margin-bottom:8px;">Tautan untuk <b>${esc(data.email)}</b>:</p><textarea id="staffResetLink" class="input-field" rows="4" readonly style="font-size:10px;overflow-wrap:anywhere;">${esc(data.action_link)}</textarea><button class="btn-primary w-full" style="margin-top:8px;" onclick="copyTextSafe(document.getElementById('staffResetLink').value,'Tautan reset berhasil disalin.')">Salin Tautan Reset</button><p style="font-size:10px;color:var(--text-muted);margin-top:8px;">Tautan ini bersifat pribadi. Jangan kirim ke grup warga.</p>` });
-      } catch (err) { showToast(`Gagal membuat tautan reset: ${err.message}`); }
+        await callStaffManager({ action: 'update_password', id, password });
+        document.getElementById('staffNewPassword').value = '';
+        document.getElementById('staffConfirmPassword').value = '';
+        closeModal();
+        showToast('Kata sandi petugas berhasil diperbarui.');
+      } catch (err) {
+        if (button) { button.disabled = false; button.textContent = 'Simpan Kata Sandi Baru'; }
+        showToast(`Gagal mengubah kata sandi: ${err.message}`);
+      }
     }
 
     // -------------------------------------------------------------------------
@@ -4543,81 +4570,136 @@ function syncSheet(ss, name, headers, rows) {
       });
     }
 
-    function openSuratUndanganModal(agendaId) {
-      const ag = appData.agendas.find((a) => a.id === agendaId) || appData.agendas[0];
+    let suratDraft = null;
+
+    function renderSuratPreview() {
       const cfg = appData.rtConfig;
+      const draft = suratDraft || {};
+      const preview = document.getElementById('suratPreview');
+      if (!preview) return;
+
+      const logoHtml = draft.useLogo && draft.logoData
+        ? `<img src="${draft.logoData}" alt="Logo kop surat" style="width:68px;height:68px;object-fit:contain;flex:0 0 68px;">`
+        : '';
+      preview.innerHTML = `
+        <div class="print-document" style="background:#FFFFFF;padding:18px;font-size:12px;color:#0F172A;line-height:1.65;box-sizing:border-box;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:3px double #1E3A8A;padding-bottom:10px;margin-bottom:16px;">
+            ${logoHtml}
+            <div style="text-align:center;flex:1;">
+              <p style="font-size:14px;font-weight:800;color:#172554;text-transform:uppercase;">PENGURUS ${esc(cfg.rtRw)} · ${esc(cfg.kelurahan).toUpperCase()}</p>
+              <p style="font-size:12px;font-weight:700;color:#1E3A8A;text-transform:uppercase;">${esc(cfg.kecamatan).toUpperCase()}, ${esc(cfg.kabupaten).toUpperCase()}</p>
+              <p style="font-size:10.5px;color:#475569;">${esc(cfg.alamatKop)}</p>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:12px;font-size:10.5px;margin-bottom:18px;">
+            <div><p>Nomor : ${esc(draft.nomor || '')}</p><p>Perihal : <strong>${esc(draft.perihal || '')}</strong></p></div>
+            <div style="text-align:right;">${esc(draft.tanggalSurat || '')}</div>
+          </div>
+          <div style="margin-bottom:14px;"><p>Kepada Yth.</p><p style="font-weight:700;">${esc(draft.kepada || '')}</p><p>${esc(draft.diTempat || 'di Tempat')}</p></div>
+          <p style="margin-bottom:12px;white-space:pre-wrap;text-align:justify;">${esc(draft.pembuka || '')}</p>
+          <p style="font-weight:800;text-align:center;margin:14px 0;">${esc(draft.judul || '')}</p>
+          <p style="margin-bottom:12px;white-space:pre-wrap;text-align:justify;">${esc(draft.uraian || '')}</p>
+          <div style="padding-left:14px;margin:0 0 12px;">
+            <p>Hari/Tanggal: <strong>${esc(draft.hariTanggal || '')}</strong></p>
+            <p>Waktu: <strong>${esc(draft.waktu || '')}</strong></p>
+            <p>Tempat: <strong>${esc(draft.tempat || '')}</strong></p>
+          </div>
+          <p style="margin-bottom:12px;white-space:pre-wrap;text-align:justify;">${esc(draft.penutup || '')}</p>
+          <p style="margin-bottom:18px;white-space:pre-wrap;">${esc(draft.salamPenutup || '')}</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin-top:18px;">
+            <div><p>Sekretaris,</p><p style="font-weight:800;margin-top:28px;text-decoration:underline;">${esc(cfg.sekretaris)}</p></div>
+            <div><p>Ketua ${esc(cfg.rtRw)},</p><p style="font-weight:800;margin-top:28px;text-decoration:underline;">${esc(cfg.ketuaRt)}</p></div>
+          </div>
+        </div>`;
+    }
+
+    function updateSuratDraftField(key, value) {
+      if (!suratDraft) return;
+      suratDraft[key] = value;
+      renderSuratPreview();
+    }
+
+    function setSuratLogoFile(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) {
+        showToast('Gunakan file logo PNG, JPG, atau WEBP.');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        suratDraft.logoData = String(reader.result || '');
+        suratDraft.useLogo = true;
+        const toggle = document.getElementById('suratUseLogo');
+        if (toggle) toggle.checked = true;
+        renderSuratPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openSuratUndanganModal(agendaId) {
+      const ag = appData.agendas.find((a) => a.id === agendaId) || appData.agendas[0] || {};
+      suratDraft = {
+        nomor: '009/RT02-RW03/PBR/XI/2026',
+        perihal: 'Undangan Sosialisasi Portal Digital',
+        tanggalSurat: 'Cibinong, 28 November 2026',
+        kepada: `Seluruh Pengurus ${appData.rtConfig.rtRw}`,
+        diTempat: 'di Tempat',
+        pembuka: 'Assalamu’alaikum Wr. Wb.\\n\\nDalam rangka meningkatkan pelayanan administrasi dan transparansi pengelolaan keuangan RT, kami mengundang seluruh Pengurus RT 02 RW 03 untuk menghadiri kegiatan:',
+        judul: ag.title || 'Sosialisasi Portal Digital RT 02 RW 03',
+        uraian: 'Kegiatan ini bertujuan untuk memperkenalkan sistem portal digital yang akan digunakan dalam pengelolaan administrasi RT, pendataan warga, pencatatan iuran, pembayaran, serta laporan keuangan secara digital dan transparan.',
+        hariTanggal: ag.date || '……………………',
+        waktu: ag.time || '……………………',
+        tempat: ag.location || '……………………',
+        penutup: 'Mengingat pentingnya kegiatan ini, kami berharap seluruh pengurus RT 02 RW 03 dapat hadir tepat waktu agar dapat memahami dan mengenal tata cara penggunaan portal digital tersebut.\\n\\nDemikian undangan ini kami sampaikan. Atas perhatian dan kehadiran Bapak-bapak serta seluruh pengurus, kami ucapkan terima kasih.',
+        salamPenutup: 'Wassalamu’alaikum Wr. Wb.',
+        useLogo: false,
+        logoData: ''
+      };
+
+      const field = (key, label, value, rows = 1) => `
+        <label class="form-label" style="display:block;margin:9px 0 4px;">${label}</label>
+        ${rows > 1
+          ? `<textarea class="input-field" rows="${rows}" oninput="updateSuratDraftField('${key}',this.value)">${esc(value)}</textarea>`
+          : `<input class="input-field" value="${esc(value)}" oninput="updateSuratDraftField('${key}',this.value)">`}`;
 
       openModal({
-        title: 'Surat Undangan Resmi',
-        subtitle: 'Pratinjau dokumen siap cetak PDF / ekspor PNG',
+        title: 'Buat Surat Undangan',
+        subtitle: 'Edit isi surat, pilih logo kop, lalu periksa pratinjau sebelum ekspor.',
         bodyHtml: `
-          <div class="print-document" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;padding:16px;font-size:11.5px;color:#0F172A;line-height:1.5;">
-            <div style="text-align:center;border-bottom:2.5px solid #1E3A8A;padding-bottom:8px;margin-bottom:10px;">
-              <p style="font-size:13px;font-weight:800;color:#172554;text-transform:uppercase;">
-                PENGURUS ${esc(cfg.rtRw)} · ${esc(cfg.kelurahan).toUpperCase()}
-              </p>
-              <p style="font-size:11.5px;font-weight:700;color:#1E3A8A;text-transform:uppercase;">
-                ${esc(cfg.kecamatan).toUpperCase()}, ${esc(cfg.kabupaten).toUpperCase()}
-              </p>
-              <p style="font-size:10px;color:#475569;">${esc(cfg.alamatKop)}</p>
+          <div style="display:grid;gap:4px;">
+            ${field('nomor','Nomor Surat',suratDraft.nomor)}
+            ${field('perihal','Perihal',suratDraft.perihal)}
+            ${field('tanggalSurat','Tanggal Surat',suratDraft.tanggalSurat)}
+            ${field('kepada','Kepada Yth.',suratDraft.kepada)}
+            ${field('diTempat','Keterangan tujuan',suratDraft.diTempat)}
+            ${field('pembuka','Pembuka dan pengantar',suratDraft.pembuka,4)}
+            ${field('judul','Judul kegiatan',suratDraft.judul)}
+            ${field('uraian','Uraian kegiatan',suratDraft.uraian,4)}
+            ${field('hariTanggal','Hari/Tanggal',suratDraft.hariTanggal)}
+            ${field('waktu','Waktu',suratDraft.waktu)}
+            ${field('tempat','Tempat',suratDraft.tempat)}
+            ${field('penutup','Isi penutup',suratDraft.penutup,5)}
+            ${field('salamPenutup','Salam penutup',suratDraft.salamPenutup,2)}
+            <div style="border:1px solid var(--border-color,#CBD5E1);border-radius:10px;padding:10px;margin-top:10px;">
+              <label style="display:flex;align-items:center;gap:8px;font-weight:700;">
+                <input id="suratUseLogo" type="checkbox" onchange="updateSuratDraftField('useLogo',this.checked)" style="width:18px;height:18px;">
+                Pakai Logo Kabupaten Bogor
+              </label>
+              <p style="font-size:11px;color:var(--text-muted);margin:6px 0;">Unggah lambang resmi Kabupaten Bogor (PNG/JPG/WEBP). Jika tidak dipilih, kop surat tampil tanpa logo.</p>
+              <input type="file" accept="image/png,image/jpeg,image/webp" onchange="setSuratLogoFile(this)" class="input-field">
             </div>
-
-            <div class="flex justify-between" style="font-size:11px;margin-bottom:10px;">
-              <div>
-                <p>Nomor : 009/RT02-RW03/PBR/XI/2026</p>
-                <p>Perihal : <strong>Undangan ${esc(ag.title)}</strong></p>
-              </div>
-              <div style="text-align:right;">
-                <p>Cibinong, 28 November 2026</p>
-              </div>
-            </div>
-
-            <p style="margin-bottom:8px;">
-              Kepada Yth.<br/>
-              <strong>Bapak/Ibu/Saudara Warga ${esc(cfg.rtRw)}</strong><br/>
-              di Tempat
-            </p>
-
-            <p style="margin-bottom:8px;">
-              Dengan hormat, mengharap kehadiran Bapak/Ibu/Saudara warga ${esc(cfg.rtRw)} ${esc(cfg.kelurahan)} pada kegiatan berikut:
-            </p>
-
-            <div style="padding-left:8px;margin-bottom:10px;">
-              <p>Hari/Tanggal : <strong>${esc(ag.date)}</strong></p>
-              <p>Waktu : <strong>${esc(ag.time)}</strong></p>
-              <p>Tempat : <strong>${esc(ag.location)}</strong></p>
-              <p>Acara : <strong>${esc(ag.title)}</strong></p>
-            </div>
-
-            <div style="background:#EFF6FF;border-left:3px solid #2563EB;padding:8px 10px;margin-bottom:12px;font-size:11px;">
-              <strong>Catatan:</strong> ${esc(ag.note)}
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:16px;">
-              <div>
-                <p style="color:#475569;">Sekretaris,</p>
-                <p style="font-weight:800;margin-top:26px;text-decoration:underline;">${esc(cfg.sekretaris)}</p>
-              </div>
-              <div>
-                <p style="color:#475569;">Ketua ${esc(cfg.rtRw)},</p>
-                <p style="font-weight:800;margin-top:26px;text-decoration:underline;">${esc(cfg.ketuaRt)}</p>
-              </div>
-            </div>
-          </div>
-        `,
+            <h4 style="margin:14px 0 0;font-size:13px;">Pratinjau Surat</h4>
+            <div id="suratPreview" style="background:#E2E8F0;padding:10px;border-radius:10px;"></div>
+          </div>`,
         footerHtml: `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" onclick="exportDocumentPdf('laporan', '${ui.reportPeriodMode}')" class="btn-outline-blue">
-              ${svgIcon('printer', 15)}
-              <span>Ekspor PDF</span>
-            </button>
-            <button type="button" onclick="exportDocumentPng('surat', '${ag.id}')" class="btn-primary">
-              ${svgIcon('image', 15)}
-              <span>Unduh Gambar PNG</span>
-            </button>
-          </div>
-        `
+            <button type="button" onclick="exportDocumentPdf('surat','undangan')" class="btn-outline-blue">${svgIcon('printer',15)}<span>Ekspor PDF</span></button>
+            <button type="button" onclick="exportDocumentPng('surat','undangan')" class="btn-primary">${svgIcon('image',15)}<span>Unduh PNG</span></button>
+          </div>`
       });
+      renderSuratPreview();
     }
 
     // -------------------------------------------------------------------------
@@ -4633,7 +4715,7 @@ function syncSheet(ss, name, headers, rows) {
 
       const clone = source.cloneNode(true);
       Object.assign(clone.style, {
-        width: '186mm', maxWidth: '186mm', minWidth: '186mm',
+        width: '165mm', maxWidth: '165mm', minWidth: '165mm',
         margin: '0', padding: '0', boxSizing: 'border-box',
         background: '#FFFFFF', color: '#0F172A', border: '0',
         borderRadius: '0', boxShadow: 'none', overflow: 'visible'
@@ -4641,7 +4723,7 @@ function syncSheet(ss, name, headers, rows) {
       const holder = document.createElement('div');
       Object.assign(holder.style, {
         position: 'fixed', left: '-10000px', top: '0',
-        width: '186mm', background: '#FFFFFF'
+        width: '165mm', background: '#FFFFFF'
       });
       holder.appendChild(clone);
       document.body.appendChild(holder);
@@ -4652,7 +4734,7 @@ function syncSheet(ss, name, headers, rows) {
       try {
         showToast('Sedang menyiapkan PDF A4 satu halaman...');
         await window.html2pdf().set({
-          margin: [10, 12, 10, 12],
+          margin: [20, 20, 20, 25],
           filename,
           image: { type: 'jpeg', quality: 0.98 },
           html2canvas: { scale: 2, useCORS: true, backgroundColor: '#FFFFFF', scrollY: 0 },
@@ -4814,6 +4896,30 @@ function syncSheet(ss, name, headers, rows) {
         }
         return;
       }
+      if (docType === 'surat') {
+        const source = document.querySelector('#modalBackdrop .print-document');
+        if (!source) { showToast('Pratinjau surat belum siap diekspor.'); return; }
+        if (typeof window.html2canvas !== 'function') {
+          showToast('Mesin gambar belum termuat. Periksa koneksi internet lalu coba lagi.');
+          return;
+        }
+        try {
+          showToast('Sedang membuat gambar surat...');
+          const canvasSurat = await window.html2canvas(source, { scale: 2, backgroundColor: '#FFFFFF', useCORS: true, logging: false, windowWidth: source.scrollWidth });
+          const linkSurat = document.createElement('a');
+          linkSurat.download = 'surat-undangan-rt02-rw03-pabuaran.png';
+          linkSurat.href = canvasSurat.toDataURL('image/png');
+          document.body.appendChild(linkSurat);
+          linkSurat.click();
+          linkSurat.remove();
+          showToast('PNG surat berhasil dibuat sesuai pratinjau.');
+        } catch (err) {
+          console.error('Ekspor PNG surat gagal:', err);
+          showToast(`Ekspor PNG gagal: ${err.message || 'Silakan coba lagi.'}`);
+        }
+        return;
+      }
+
       const canvas = document.createElement('canvas');
       canvas.width = 900;
       canvas.height = 1160;
