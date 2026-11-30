@@ -643,19 +643,37 @@
       .kas-screen > div:last-child { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     }
 
-    /* Desktop: navigasi menjadi bar atas, bukan bottom bar ponsel */
+    /* Desktop: navigasi dipindahkan menjadi sidebar kiri; tablet/HP tetap memakai bottom navigation. */
+    .desktop-sidebar-brand, .desktop-sidebar-label, .desktop-sidebar-footer { display: none; }
     @media (min-width: 1024px) {
-      .main-content { max-width: 1440px; padding: 104px 40px 48px; }
+      .app-viewport { display: block; padding: 0; background: var(--bg-page); }
+      .app-shell { width: 100%; max-width: none; min-height: 100vh; border: 0; border-radius: 0; overflow: visible; box-shadow: none; }
+      .main-content { width: calc(100% - 280px); max-width: 1520px; margin: 0 0 0 280px; padding: 32px 40px 48px; }
       .bottom-nav-wrapper {
-        position: fixed; top: 0; bottom: auto; left: 0; right: 0; transform: none;
-        width: 100%; max-width: none; border-top: 0; border-bottom: 1px solid var(--border-light);
-        padding: 10px 36px; box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+        position: fixed; top: 0; bottom: 0; left: 0; right: auto; transform: none;
+        display: flex; flex-direction: column; align-items: stretch; gap: 18px;
+        width: 260px; max-width: 260px; height: 100vh; box-sizing: border-box;
+        padding: 26px 16px 22px; border: 0; border-right: 1px solid rgba(255,255,255,.12);
+        border-radius: 0; background: linear-gradient(180deg, #123f91 0%, #0b347d 58%, #082c6d 100%);
+        box-shadow: 5px 0 22px rgba(15, 23, 42, .10); z-index: 1000;
       }
-      .bottom-nav-grid { max-width: 1360px; grid-template-columns: repeat(5, minmax(110px, 1fr)); align-items: center; }
-      .nav-btn { min-height: 46px; flex-direction: row; gap: 9px; padding: 8px 14px; border-radius: 12px; font-size: 13px; }
-      .nav-btn.active { background: var(--blue-soft); }
-      .fab-center-wrap { top: 0; }
-      .fab-btn { width: 46px !important; height: 46px !important; border-radius: 14px !important; }
+      .desktop-sidebar-brand { display: flex; align-items: center; gap: 12px; color: #fff; padding: 2px 8px 26px; border-bottom: 1px solid rgba(255,255,255,.22); }
+      .desktop-sidebar-logo { width: 48px; height: 48px; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.9); border-radius: 14px; font-size: 34px; line-height: 1; }
+      .desktop-sidebar-brand strong, .desktop-sidebar-brand span { display: block; color: #fff; line-height: 1.25; }
+      .desktop-sidebar-brand strong { font-size: 15px; letter-spacing: .02em; }
+      .desktop-sidebar-brand span { font-size: 14px; font-weight: 700; margin-top: 2px; }
+      .desktop-sidebar-label { display: block; color: rgba(255,255,255,.62); font-size: 10px; font-weight: 800; letter-spacing: .12em; padding: 0 10px; margin-bottom: -10px; }
+      .bottom-nav-grid { display: flex; flex-direction: column; align-items: stretch; gap: 7px; width: 100%; max-width: none; margin: 0; }
+      .nav-btn { min-height: 48px; width: 100%; flex-direction: row; justify-content: flex-start; gap: 13px; padding: 10px 13px; border-radius: 12px; font-size: 14px; color: rgba(255,255,255,.88); text-align: left; }
+      .nav-btn.active { background: rgba(255,255,255,.17); color: #fff; box-shadow: inset 3px 0 0 #fff; }
+      .nav-btn svg { width: 21px; height: 21px; }
+      .fab-center-wrap { order: 0; position: static; display: block; padding: 6px 0; }
+      .fab-btn { width: 100% !important; height: 44px !important; border-radius: 12px !important; box-shadow: none !important; background: rgba(255,255,255,.12) !important; color: #fff !important; }
+      .desktop-sidebar-footer { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 14px 10px 4px; border-top: 1px solid rgba(255,255,255,.22); color: #fff; }
+      .desktop-sidebar-footer-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.18); font-size: 11px; font-weight: 800; }
+      .desktop-sidebar-footer strong, .desktop-sidebar-footer span { display: block; }
+      .desktop-sidebar-footer strong { font-size: 12px; }
+      .desktop-sidebar-footer div span { font-size: 11px; color: rgba(255,255,255,.7); margin-top: 2px; }
       .dashboard-screen {
         display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr));
         align-items: start; gap: 18px !important;
@@ -697,7 +715,7 @@
 
     /* Layar desktop lebar: konten tidak melebar berlebihan */
     @media (min-width: 1440px) {
-      .main-content { max-width: 1520px; padding-left: 56px; padding-right: 56px; }
+      .main-content { max-width: 1520px; width: calc(100% - 280px); margin-left: 280px; padding-left: 48px; padding-right: 48px; }
       .dashboard-screen, .iuran-screen, .kas-screen, .lainnya-screen { gap: 20px !important; }
     }
 
@@ -708,6 +726,33 @@
       .badge { font-size: 10px; padding: 3px 7px; }
       .bottom-nav-wrapper { padding-left: 4px; padding-right: 4px; }
       .nav-btn { font-size: 10px; }
+    }
+
+    /* Perbaikan mobile: modal/bottom sheet harus berada di atas navigasi bawah. */
+    @media (max-width: 639px) {
+      #modalBackdrop {
+        z-index: 1100 !important;
+        align-items: flex-end;
+        padding: 0;
+      }
+      #modalBackdrop .modal-sheet {
+        max-height: calc(100vh - 12px - env(safe-area-inset-top, 0px));
+        max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px));
+        min-height: 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      #modalBackdrop .modal-body {
+        min-height: 0;
+        flex: 1 1 auto;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding-bottom: 24px;
+      }
+      #modalBackdrop .modal-footer {
+        flex: 0 0 auto;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      }
     }
 
     /* Print Stylesheet: cetak hanya dokumen yang sedang terbuka di modal */
@@ -753,6 +798,11 @@
   <!-- Navigasi global dipindahkan langsung ke body agar fixed terhadap viewport,
        tidak terpengaruh overflow/scroll container aplikasi pada Safari iOS. -->
   <nav id="bottomNav" class="bottom-nav-wrapper hidden no-print" aria-label="Navigasi Utama Portal">
+    <div class="desktop-sidebar-brand">
+      <div class="desktop-sidebar-logo">⌂</div>
+      <div><strong>PORTAL DIGITAL</strong><span>RT 02 / RW 03</span></div>
+    </div>
+    <div class="desktop-sidebar-label">MENU UTAMA</div>
     <div class="bottom-nav-grid">
       <button type="button" class="nav-btn active" data-tab="beranda" onclick="switchTab('beranda')">
         <span id="navIcon-beranda"></span>
@@ -777,6 +827,10 @@
         <span id="navIcon-lainnya"></span>
         <span>Lainnya</span>
       </button>
+    </div>
+    <div class="desktop-sidebar-footer">
+      <span class="desktop-sidebar-footer-mark">RT</span>
+      <div><strong>Administrasi RT</strong><span>Portal Pengurus</span></div>
     </div>
   </nav>
 
@@ -909,6 +963,8 @@
       wargaBlokFilter: 'ALL',
       reportPeriodMode: 'month'
     };
+
+    let agendaStatusFilter = 'aktif';
 
     function loadAppData() {
       // Tidak memuat data demo/localStorage ke portal yang sudah terhubung ke database.
@@ -1357,7 +1413,7 @@
       const monthObj = getMonthObj();
       const kas = getKasMetrics(monthObj.key);
       const iuran = getIuranMetrics(monthObj.key);
-      const nextAgenda = appData.agendas[0];
+      const nextAgenda = appData.agendas.find(a => a.status === 'diterbitkan');
       const isAdmin = isAdministrator();
 
       return `
@@ -3862,6 +3918,11 @@ function syncSheet(ss, name, headers, rows) {
     // -------------------------------------------------------------------------
     // I. PENGUMUMAN, AGENDA RT & SURAT UNDANGAN (TERBUKA UNTUK ADMIN & PETUGAS)
     // -------------------------------------------------------------------------
+    function setAgendaStatusFilter(filter) {
+      agendaStatusFilter = filter;
+      openAgendaModal();
+    }
+
     function openAgendaModal() {
       openModal({
         title: 'Pengumuman & Agenda Warga',
@@ -3875,18 +3936,22 @@ function syncSheet(ss, name, headers, rows) {
                 <span>Buat Pengumuman</span>
               </button>
             </div>
-
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" onclick="setAgendaStatusFilter('aktif')" class="${agendaStatusFilter==='aktif'?'btn-primary':'btn-outline-blue'}" style="padding:6px 10px;font-size:11px;">Aktif</button>
+              <button type="button" onclick="setAgendaStatusFilter('nonaktif')" class="${agendaStatusFilter==='nonaktif'?'btn-primary':'btn-outline-blue'}" style="padding:6px 10px;font-size:11px;">Nonaktif</button>
+              <button type="button" onclick="setAgendaStatusFilter('semua')" class="${agendaStatusFilter==='semua'?'btn-primary':'btn-outline-blue'}" style="padding:6px 10px;font-size:11px;">Semua</button>
+            </div>
             <div style="display:flex;flex-direction:column;gap:8px;">
-              ${appData.agendas.length ? appData.agendas.map((ag) => `
+              ${(() => { const rows = appData.agendas.filter(ag => agendaStatusFilter==='semua' || (agendaStatusFilter==='aktif' ? ag.status!=='arsip' : ag.status==='arsip')); return rows.length ? rows.map((ag) => `
                 <div onclick="openAgendaDetailModal('${ag.id}')" class="card" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <div>
-                    <span class="badge ${ag.done ? 'badge-lunas' : 'badge-blue'}">${ag.done ? 'Selesai' : esc(ag.category)}</span>
+                  <div style="min-width:0;">
+                    <span class="badge ${ag.status==='diterbitkan'?'badge-lunas':ag.status==='arsip'?'badge-blue':'badge-blue'}">${ag.status==='arsip'?'Nonaktif':ag.status==='selesai'?'Selesai':'Aktif'} · ${esc(ag.category)}</span>
                     <p style="font-size:13.5px;font-weight:700;margin-top:4px;">${esc(ag.title)}</p>
                     <p style="font-size:11px;color:var(--text-muted);">${esc(ag.date)} · ${esc(ag.time)}</p>
                   </div>
                   ${svgIcon('chevronRight', 16)}
                 </div>
-              `).join('') : '<p style="font-size:12px;color:var(--text-muted);padding:12px 4px;">Belum ada pengumuman atau agenda yang diterbitkan.</p>'}
+              `).join('') : '<p style="font-size:12px;color:var(--text-muted);padding:12px 4px;">Tidak ada pengumuman pada kategori status ini.</p>'; })()}
             </div>
 
             <div>
@@ -4048,6 +4113,28 @@ function syncSheet(ss, name, headers, rows) {
       }
     }
 
+    async function toggleAgendaActive(agendaId) {
+      const ag = appData.agendas.find(a => a.id === agendaId);
+      if (!ag || !supabaseClient || !ui.currentUser?.id) {
+        showToast('Hanya pengurus yang login yang dapat mengubah status pengumuman.');
+        return;
+      }
+      const nextStatus = ag.status === 'arsip' ? 'diterbitkan' : 'arsip';
+      const actionLabel = nextStatus === 'arsip' ? 'menonaktifkan' : 'mengaktifkan kembali';
+      try {
+        const { error } = await supabaseClient.from('pengumuman_rt').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('id', ag.dbId);
+        if (error) throw error;
+        await loadPortalData();
+        renderApp();
+        agendaStatusFilter = nextStatus === 'arsip' ? 'nonaktif' : 'aktif';
+        openAgendaModal();
+        showToast(`Pengumuman berhasil ${nextStatus === 'arsip' ? 'dinonaktifkan' : 'diaktifkan kembali'}.`, 'success');
+      } catch (err) {
+        console.error('Ubah status pengumuman gagal:', err);
+        showToast(`Gagal ${actionLabel} pengumuman: ${err.message || 'Periksa hak akses.'}`);
+      }
+    }
+
     function openAgendaDetailModal(agendaId) {
       const ag = appData.agendas.find((a) => a.id === agendaId) || appData.agendas[0];
       if (!ag) { showToast('Belum ada pengumuman untuk ditampilkan.'); return; }
@@ -4067,7 +4154,8 @@ function syncSheet(ss, name, headers, rows) {
               ${esc(ag.note)}
             </div>
 
-            ${ui.currentUser ? `<button type="button" onclick="openEditAgendaModal('${ag.id}')" class="btn-outline-blue w-full">Edit Isi Pengumuman</button>` : ''}
+            ${ui.currentUser ? `<button type="button" onclick="openEditAgendaModal('${ag.id}')" class="btn-outline-blue w-full">Edit Isi Pengumuman</button>
+              <button type="button" onclick="toggleAgendaActive('${ag.id}')" class="${ag.status==='arsip'?'btn-primary':'btn-outline-blue'} w-full">${ag.status==='arsip'?'Aktifkan Kembali Pengumuman':'Nonaktifkan Pengumuman'}</button>` : ''}
             <button type="button" onclick="openSuratUndanganModal('${ag.id}')" class="btn-outline-blue w-full">
               ${svgIcon('doc', 16)}
               <span>Lihat Surat Undangan Resmi (PDF / PNG)</span>
@@ -4175,7 +4263,7 @@ function syncSheet(ss, name, headers, rows) {
       }
       const clone = source.cloneNode(true);
       Object.assign(clone.style, {
-        width: '186mm', maxWidth: '186mm', margin: '0', padding: '12mm',
+        width: '186mm', maxWidth: '186mm', margin: '0', padding: '12mm', boxSizing: 'content-box',
         background: '#FFFFFF', color: '#0F172A', border: '0',
         borderRadius: '0', boxShadow: 'none', overflow: 'visible'
       });
@@ -4313,9 +4401,9 @@ function syncSheet(ss, name, headers, rows) {
         `,
         footerHtml: `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button type="button" onclick="window.print()" class="btn-outline-blue">
+            <button type="button" onclick="exportDocumentPdf('laporan', '${ui.reportPeriodMode}')" class="btn-outline-blue">
               ${svgIcon('printer', 15)}
-              <span>Ekspor PDF</span>
+              <span>Ekspor PDF A4</span>
             </button>
             <button type="button" onclick="exportDocumentPng('laporan', '${ui.reportPeriodMode}')" class="btn-primary">
               ${svgIcon('image', 15)}
