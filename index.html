@@ -301,6 +301,48 @@
       margin-top: -6px;
     }
 
+
+
+    /* Kartu saldo mobile: gradasi navy-biru + ikon dompet flat transparan */
+    @media (max-width: 639px) {
+      .dashboard-screen > .saldo-hero-card {
+        background: linear-gradient(118deg, #102D70 0%, #0755B8 58%, #0798F2 100%);
+        border-radius: 22px;
+        padding: 18px;
+        min-height: 206px;
+        box-shadow: 0 10px 24px rgba(12, 65, 151, .22);
+      }
+      .dashboard-screen > .saldo-hero-card > .saldo-watermark {
+        right: 13px;
+        top: 50%;
+        width: 112px;
+        height: 112px;
+        border-radius: 28px;
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: row;
+        background: rgba(255,255,255,.10);
+        color: rgba(255,255,255,.88);
+        opacity: 1;
+      }
+      .dashboard-screen > .saldo-hero-card > .saldo-watermark svg {
+        width: 82px;
+        height: 82px;
+        stroke-width: 1.65;
+      }
+      .dashboard-screen > .saldo-hero-card > .saldo-watermark .saldo-watermark-rp {
+        display: none;
+      }
+      .dashboard-screen > .saldo-hero-card > div:nth-child(2) {
+        max-width: 76%;
+      }
+      .dashboard-screen > .saldo-hero-card > div:nth-child(2) > button {
+        white-space: nowrap;
+      }
+    }
+
     /* Semantik Warna Pemasukan & Pengeluaran */
     .text-income { color: var(--green-text); }
     .bg-income-soft { background-color: var(--green-bg); border: 1px solid var(--green-border); color: var(--green-text); }
