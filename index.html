@@ -635,11 +635,11 @@
       .modal-sheet { max-width: min(720px, calc(100vw - 40px)); max-height: min(88vh, 900px); border-radius: 22px; }
       .modal-backdrop { align-items: center; padding: 20px; }
       .scroll-dropdown-body { max-height: 460px; }
-      .dashboard-screen, .iuran-screen, .kas-screen, .lainnya-screen { gap: 16px !important; }
+      .dashboard-screen, .iuran-screen, .kas-screen, .lainnya-screen, .data-warga-screen { gap: 16px !important; }
       .dashboard-screen > .card, .dashboard-screen > .card-soft-blue { padding: 18px; }
       .saldo-hero-card { padding: 24px; }
       .saldo-hero-card p[style*="font-size:26px"] { font-size: 32px !important; }
-      .iuran-screen .scroll-dropdown-body, .lainnya-screen .scroll-dropdown-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+      .iuran-screen .scroll-dropdown-body, .lainnya-screen .scroll-dropdown-body, .data-warga-screen .scroll-dropdown-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
       .kas-screen > div:last-child { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     }
 
@@ -706,7 +706,7 @@
       .lainnya-screen > :first-child { grid-column: 1 / -1; }
       .lainnya-screen > :not(:first-child) { grid-column: span 6; }
       .lainnya-screen > * { min-width: 0; }
-      .lainnya-screen .scroll-dropdown-body { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 560px; }
+      .lainnya-screen .scroll-dropdown-body, .data-warga-screen .scroll-dropdown-body { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 560px; }
       .card { padding: 18px; }
       .month-bar { min-height: 56px; }
       .input-field { min-height: 42px; font-size: 14px; }
@@ -716,7 +716,7 @@
     /* Layar desktop lebar: konten tidak melebar berlebihan */
     @media (min-width: 1440px) {
       .main-content { max-width: 1520px; width: calc(100% - 280px); margin-left: 280px; padding-left: 48px; padding-right: 48px; }
-      .dashboard-screen, .iuran-screen, .kas-screen, .lainnya-screen { gap: 20px !important; }
+      .dashboard-screen, .iuran-screen, .kas-screen, .lainnya-screen, .data-warga-screen { gap: 20px !important; }
     }
 
     /* Ponsel kecil: cegah tombol/filter meluber ke samping */
@@ -1370,6 +1370,9 @@
         case 'lainnya':
           container.innerHTML = renderLainnyaScreen();
           break;
+        case 'warga':
+          container.innerHTML = renderDataWargaScreen();
+          break;
         default:
           container.innerHTML = renderBerandaScreen();
       }
@@ -1507,7 +1510,7 @@
               <span style="font-size:11.5px;font-weight:600;color:var(--text-secondary);">Tunggakan</span>
             </button>
 
-            <button type="button" onclick="switchTab('lainnya')" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+            <button type="button" onclick="switchTab('warga')" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
               <div style="width:50px;height:50px;border-radius:16px;background:var(--blue-tint);color:var(--deep-blue);display:flex;align-items:center;justify-content:center;">
                 ${svgIcon('users', 21)}
               </div>
@@ -1557,7 +1560,26 @@
           <!-- CHART BULAT JENIS PENGELUARAN & PEMASUKAN (POSISI DI BERANDA DEPAN) -->
           ${renderDonutChartCard(monthObj.key)}
 
-          <!-- Pengumuman tetap tersedia melalui Aksi Cepat dan menampilkan status pengembangan. -->
+          <!-- Agenda & Pengumuman RT Mendatang -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 style="font-size:14px;font-weight:800;">Agenda &amp; Pengumuman RT</h2>
+              <button type="button" onclick="openAgendaModal()" style="font-size:12px;font-weight:700;color:var(--royal-blue);">Lihat semua</button>
+            </div>
+            ${nextAgenda ? `
+              <button type="button" onclick="openAgendaDetailModal('${nextAgenda.id}')" class="card w-full" style="display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;">
+                <div style="min-width:0;">
+                  <div class="flex items-center gap-2">
+                    <span class="badge badge-blue">${esc(nextAgenda.category)}</span>
+                    <span style="font-size:11px;color:var(--text-muted);">${esc(nextAgenda.date)}</span>
+                  </div>
+                  <p style="font-size:13.5px;font-weight:700;margin-top:5px;" class="truncate">${esc(nextAgenda.title)}</p>
+                  <p style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${esc(nextAgenda.location)} · ${esc(nextAgenda.time)}</p>
+                </div>
+                <span style="color:var(--royal-blue);">${svgIcon('chevronRight', 18)}</span>
+              </button>
+            ` : ''}
+          </div>
         </div>
       `;
     }
@@ -1863,16 +1885,6 @@
 
       return `
         <div class="iuran-screen" style="display:flex;flex-direction:column;gap:12px;">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h1 style="font-size:19px;font-weight:800;">Iuran Warga</h1>
-              <p class="text-xs text-muted">Kelola tagihan, pembayaran, dan status iuran warga.</p>
-            </div>
-            <button type="button" onclick="openBayarIuranModal()" class="btn-primary" style="padding:8px 12px;font-size:12px;">
-              ${svgIcon('plus', 15)}
-              <span>Catat Bayar</span>
-            </button>
-          </div>
           <div class="card" style="border:1px solid #BFDBFE;background:linear-gradient(135deg,#FFFFFF,#F4F8FF);">
             <div class="flex items-center justify-between gap-2">
               <div><p style="font-size:14px;font-weight:800;color:var(--deep-blue);">Kelola Periode Iuran</p><p style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;">Periode resmi diambil dari database, bukan daftar contoh.</p></div>
@@ -1880,8 +1892,15 @@
             </div>
             <div id="periodeManagementList" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">${renderPeriodeManagementList()}</div>
           </div>
-          <div class="flex items-center justify-between gap-2" style="padding:0 2px;">
-            <p class="text-xs text-muted">${metrics.totalRumah} rumah aktif · target ${formatRp(metrics.target)}</p>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h1 style="font-size:19px;font-weight:800;">Iuran Warga</h1>
+              <p class="text-xs text-muted">${metrics.totalRumah} rumah aktif · target ${formatRp(metrics.target)}</p>
+            </div>
+            <button type="button" onclick="openBayarIuranModal()" class="btn-primary" style="padding:8px 12px;font-size:12px;">
+              ${svgIcon('plus', 15)}
+              <span>Catat Bayar</span>
+            </button>
           </div>
 
           <div class="month-bar">
@@ -2133,14 +2152,6 @@
       const cfg = appData.rtConfig;
       const isAdmin = isAdministrator();
       const activeCount = getActiveWarga().length;
-      const q = ui.wargaSearch.trim().toLowerCase();
-
-      const filteredWarga = appData.wargaList.filter((w) => {
-        if (ui.wargaBlokFilter !== 'ALL' && !w.blok.toUpperCase().startsWith(ui.wargaBlokFilter)) return false;
-        if (!q) return true;
-        return w.nama.toLowerCase().includes(q) || w.blok.toLowerCase().includes(q);
-      });
-
       return `
         <div class="lainnya-screen" style="display:flex;flex-direction:column;gap:14px;">
           <div class="flex items-center justify-between">
@@ -2209,7 +2220,7 @@
               <div>
                 <p style="font-weight:800;">Akses Terbatas (Mode Admin Operasional)</p>
                 <p style="font-size:11.5px;margin-top:2px;line-height:1.4;">
-                  Menu <strong>Laporan Keuangan</strong> dapat diakses sesuai hak pengurus. Fitur Pengumuman sedang dalam pengembangan. Pengaturan utama RT, akun pengurus, dan master jenis iuran hanya dapat dikelola oleh <strong>Super Admin</strong>.
+                  Menu <strong>Laporan Keuangan</strong> dan <strong>Pengumuman / Agenda RT</strong> dapat Anda kelola sepenuhnya. Pengaturan utama RT, akun pengurus, dan master jenis iuran hanya dapat dikelola oleh <strong>Super Admin</strong>.
                 </p>
               </div>
             </div>
@@ -2247,7 +2258,7 @@
                   </div>
                   <div style="min-width:0;">
                     <p style="font-size:13px;font-weight:700;color:var(--text-main);">Pengumuman, Agenda &amp; Surat Undangan</p>
-                    <p style="font-size:11px;color:var(--text-muted);margin-top:1px;">Fitur sedang dalam pengembangan</p>
+                    <p style="font-size:11px;color:var(--text-muted);margin-top:1px;">Buat agenda, surat undangan PNG/PDF &amp; share WhatsApp</p>
                   </div>
                 </div>
                 <span style="color:var(--royal-blue);flex-shrink:0;">${svgIcon('chevronRight', 16)}</span>
@@ -2255,6 +2266,89 @@
             </div>
           </div>
 
+          <!-- PENGATURAN KHUSUS ADMINISTRATOR (TERKUNCI UNTUK PETUGAS) -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <p style="font-size:12px;font-weight:800;color:var(--text-secondary);">Pengaturan Sistem RT</p>
+              ${!isAdmin ? `<span class="badge badge-lock">${svgIcon('lock', 11)} Khusus Administrator</span>` : ''}
+            </div>
+
+            <div class="card" style="padding:0;overflow:hidden;opacity:${isAdmin ? '1' : '0.78'};">
+              ${[
+                {
+                  icon: 'users',
+                  title: 'Manajemen Akun Pengurus',
+                  sub: 'Pengelolaan akun melalui Supabase Auth',
+                  action: 'openManajemenPetugasModal()'
+                },
+                {
+                  icon: 'cloud',
+                  title: 'Koneksi Database Supabase',
+                  sub: 'Autentikasi aktif · data dibaca dari database',
+                  action: "showToast('Koneksi Supabase berhasil digunakan untuk sesi ini.')"
+                },
+                {
+                  icon: 'doc',
+                  title: 'Jenis & Tarif Iuran',
+                  sub: `${appData.jenisIuran.length} komponen aktif (${formatRp(getTarifBulanan())}/bln) · Kelola & Nonaktifkan`,
+                  action: 'openJenisIuranModal()'
+                },
+                {
+                  icon: 'list',
+                  title: 'Kategori Pemasukan & Pengeluaran',
+                  sub: `${(appData.kategoriKas || []).filter(k => k.aktif).length} kategori aktif · Kelola kategori kas`,
+                  action: 'openKategoriKasModal()'
+                },
+                {
+                  icon: 'settings',
+                  title: 'Pengaturan Identitas RT & Kop Surat',
+                  sub: `${cfg.rtRw} · Ketua RT, Bendahara, Sekretaris & Alamat`,
+                  action: 'openPengaturanRtModal()'
+                }
+              ].map((m, i) => `
+                <button
+                  type="button"
+                  onclick="${isAdmin ? m.action : `showToast('Akses ditolak: Hanya Administrator yang dapat mengubah ${m.title}.')`}"
+                  style="width:100%;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border-top:${i === 0 ? 'none' : '1px solid var(--border-light)'};"
+                >
+                  <div class="flex items-center gap-3" style="min-width:0;">
+                    <div style="width:38px;height:38px;border-radius:11px;background:${isAdmin ? 'var(--blue-soft)' : '#F1F5F9'};border:1px solid ${isAdmin ? 'var(--blue-border)' : '#CBD5E1'};color:${isAdmin ? 'var(--royal-blue)' : '#64748B'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                      ${svgIcon(m.icon, 18)}
+                    </div>
+                    <div style="min-width:0;">
+                      <p style="font-size:13px;font-weight:700;color:var(--text-main);" class="truncate">${esc(m.title)}</p>
+                      <p style="font-size:11px;color:var(--text-muted);margin-top:1px;" class="truncate">${esc(m.sub)}</p>
+                    </div>
+                  </div>
+                  <span style="color:${isAdmin ? 'var(--royal-blue)' : 'var(--amber-text)'};flex-shrink:0;">
+                    ${svgIcon(isAdmin ? 'chevronRight' : 'lock', 16)}
+                  </span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+
+    // =========================================================================
+    // HALAMAN KHUSUS DATA WARGA
+    // =========================================================================
+    function renderDataWargaScreen() {
+      const isAdmin = isAdministrator();
+      const q = ui.wargaSearch.trim().toLowerCase();
+      const filteredWarga = appData.wargaList.filter((w) => {
+        if (ui.wargaBlokFilter !== 'ALL' && !w.blok.toUpperCase().startsWith(ui.wargaBlokFilter)) return false;
+        if (!q) return true;
+        return w.nama.toLowerCase().includes(q) || w.blok.toLowerCase().includes(q);
+      });
+      return `
+        <div class="data-warga-screen" style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <h1 style="font-size:19px;font-weight:800;color:var(--text-main);">Data Warga</h1>
+            <button type="button" onclick="switchTab('beranda')" class="btn-outline-blue" style="padding:7px 11px;font-size:12px;">${svgIcon('chevronLeft',14)} Kembali</button>
+          </div>
           <!-- PANEL DATA WARGA (EXPORT / IMPORT EXCEL + SCROLL DROPDOWN) -->
           <div class="scroll-dropdown-box">
             <div class="scroll-dropdown-header" style="flex-wrap:wrap;gap:8px;">
@@ -2346,67 +2440,6 @@
             ` : ''}
           </div>
 
-          <!-- PENGATURAN KHUSUS ADMINISTRATOR (TERKUNCI UNTUK PETUGAS) -->
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <p style="font-size:12px;font-weight:800;color:var(--text-secondary);">Pengaturan Sistem RT</p>
-              ${!isAdmin ? `<span class="badge badge-lock">${svgIcon('lock', 11)} Khusus Administrator</span>` : ''}
-            </div>
-
-            <div class="card" style="padding:0;overflow:hidden;opacity:${isAdmin ? '1' : '0.78'};">
-              ${[
-                {
-                  icon: 'users',
-                  title: 'Manajemen Akun Pengurus',
-                  sub: 'Pengelolaan akun melalui Supabase Auth',
-                  action: 'openManajemenPetugasModal()'
-                },
-                {
-                  icon: 'cloud',
-                  title: 'Koneksi Database Supabase',
-                  sub: 'Autentikasi aktif · data dibaca dari database',
-                  action: "showToast('Koneksi Supabase berhasil digunakan untuk sesi ini.')"
-                },
-                {
-                  icon: 'doc',
-                  title: 'Jenis & Tarif Iuran',
-                  sub: `${appData.jenisIuran.length} komponen aktif (${formatRp(getTarifBulanan())}/bln) · Kelola & Nonaktifkan`,
-                  action: 'openJenisIuranModal()'
-                },
-                {
-                  icon: 'list',
-                  title: 'Kategori Pemasukan & Pengeluaran',
-                  sub: `${(appData.kategoriKas || []).filter(k => k.aktif).length} kategori aktif · Kelola kategori kas`,
-                  action: 'openKategoriKasModal()'
-                },
-                {
-                  icon: 'settings',
-                  title: 'Pengaturan Identitas RT & Kop Surat',
-                  sub: `${cfg.rtRw} · Ketua RT, Bendahara, Sekretaris & Alamat`,
-                  action: 'openPengaturanRtModal()'
-                }
-              ].map((m, i) => `
-                <button
-                  type="button"
-                  onclick="${isAdmin ? m.action : `showToast('Akses ditolak: Hanya Administrator yang dapat mengubah ${m.title}.')`}"
-                  style="width:100%;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border-top:${i === 0 ? 'none' : '1px solid var(--border-light)'};"
-                >
-                  <div class="flex items-center gap-3" style="min-width:0;">
-                    <div style="width:38px;height:38px;border-radius:11px;background:${isAdmin ? 'var(--blue-soft)' : '#F1F5F9'};border:1px solid ${isAdmin ? 'var(--blue-border)' : '#CBD5E1'};color:${isAdmin ? 'var(--royal-blue)' : '#64748B'};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                      ${svgIcon(m.icon, 18)}
-                    </div>
-                    <div style="min-width:0;">
-                      <p style="font-size:13px;font-weight:700;color:var(--text-main);" class="truncate">${esc(m.title)}</p>
-                      <p style="font-size:11px;color:var(--text-muted);margin-top:1px;" class="truncate">${esc(m.sub)}</p>
-                    </div>
-                  </div>
-                  <span style="color:${isAdmin ? 'var(--royal-blue)' : 'var(--amber-text)'};flex-shrink:0;">
-                    ${svgIcon(isAdmin ? 'chevronRight' : 'lock', 16)}
-                  </span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
         </div>
       `;
     }
@@ -3900,7 +3933,7 @@ function syncSheet(ss, name, headers, rows) {
     }
 
     // -------------------------------------------------------------------------
-    // I. PENGUMUMAN, AGENDA RT & SURAT UNDANGAN (MENU SEMENTARA DALAM PENGEMBANGAN)
+    // I. PENGUMUMAN, AGENDA RT & SURAT UNDANGAN (TERBUKA UNTUK ADMIN & PETUGAS)
     // -------------------------------------------------------------------------
     function setAgendaStatusFilter(filter) {
       agendaStatusFilter = filter;
@@ -3912,13 +3945,46 @@ function syncSheet(ss, name, headers, rows) {
         title: 'Pengumuman & Agenda Warga',
         subtitle: `${appData.rtConfig.rtRw} · ${appData.rtConfig.kelurahan}`,
         bodyHtml: `
-          <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:24px 12px;">
-            <div style="width:58px;height:58px;border-radius:18px;background:var(--blue-soft);color:var(--royal-blue);display:flex;align-items:center;justify-content:center;">
-              ${svgIcon('megaphone', 28)}
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="flex items-center justify-between">
+              <p style="font-size:12px;font-weight:800;color:var(--deep-blue);">Daftar Agenda &amp; Pengumuman</p>
+              <button type="button" onclick="openTambahAgendaModal()" class="btn-primary" style="padding:6px 10px;font-size:11.5px;">
+                ${svgIcon('plus', 14)}
+                <span>Buat Pengumuman</span>
+              </button>
             </div>
-            <p style="font-size:14px;font-weight:800;color:var(--deep-blue);">FITUR SEDANG DIKEMBANGKAN</p>
-            <p style="font-size:12px;line-height:1.6;color:var(--text-muted);max-width:300px;">Menu Pengumuman dan Agenda Warga sedang disiapkan. Fitur ini akan tersedia kembali setelah pengembangan selesai.</p>
-            <span class="badge badge-blue">SEGERA HADIR</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" onclick="setAgendaStatusFilter('aktif')" class="${agendaStatusFilter==='aktif'?'btn-primary':'btn-outline-blue'}" style="padding:6px 10px;font-size:11px;">Aktif</button>
+              <button type="button" onclick="setAgendaStatusFilter('nonaktif')" class="${agendaStatusFilter==='nonaktif'?'btn-primary':'btn-outline-blue'}" style="padding:6px 10px;font-size:11px;">Nonaktif</button>
+              <button type="button" onclick="setAgendaStatusFilter('semua')" class="${agendaStatusFilter==='semua'?'btn-primary':'btn-outline-blue'}" style="padding:6px 10px;font-size:11px;">Semua</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${(() => { const rows = appData.agendas.filter(ag => agendaStatusFilter==='semua' || (agendaStatusFilter==='aktif' ? ag.status!=='arsip' : ag.status==='arsip')); return rows.length ? rows.map((ag) => `
+                <div onclick="openAgendaDetailModal('${ag.id}')" class="card" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <div style="min-width:0;">
+                    <span class="badge ${ag.status==='diterbitkan'?'badge-lunas':ag.status==='arsip'?'badge-blue':'badge-blue'}">${ag.status==='arsip'?'Nonaktif':ag.status==='selesai'?'Selesai':'Aktif'} · ${esc(ag.category)}</span>
+                    <p style="font-size:13.5px;font-weight:700;margin-top:4px;">${esc(ag.title)}</p>
+                    <p style="font-size:11px;color:var(--text-muted);">${esc(ag.date)} · ${esc(ag.time)}</p>
+                  </div>
+                  ${svgIcon('chevronRight', 16)}
+                </div>
+              `).join('') : '<p style="font-size:12px;color:var(--text-muted);padding:12px 4px;">Tidak ada pengumuman pada kategori status ini.</p>'; })()}
+            </div>
+
+            <div>
+              <p style="font-size:12px;font-weight:800;color:var(--deep-blue);margin-bottom:6px;">Laporan &amp; Aspirasi Warga</p>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${appData.laporanWarga.map((lw) => `
+                  <div class="card" style="padding:11px;">
+                    <div class="flex justify-between gap-2">
+                      <p style="font-size:12.5px;font-weight:700;">${esc(lw.title)}</p>
+                      <span class="badge badge-blue">${esc(lw.status)}</span>
+                    </div>
+                    <p style="font-size:11px;color:var(--text-muted);margin-top:3px;">${esc(lw.reporter)} · ${esc(lw.date)}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
           </div>
         `
       });
@@ -4230,6 +4296,64 @@ function syncSheet(ss, name, headers, rows) {
       });
     }
 
+    async function exportDocumentPdf(docType, param) {
+      const source = document.querySelector('#modalBackdrop .print-document');
+      if (!source) { showToast('Dokumen belum siap diekspor.'); return; }
+      if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Mesin ekspor PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
+        return;
+      }
+
+      const clone = source.cloneNode(true);
+      Object.assign(clone.style, {
+        width: '186mm', maxWidth: '186mm', minWidth: '186mm',
+        margin: '0', boxSizing: 'border-box', padding: '8mm 9mm',
+        background: '#FFFFFF', color: '#0F172A', border: '0',
+        borderRadius: '0', boxShadow: 'none', overflow: 'visible'
+      });
+      const holder = document.createElement('div');
+      Object.assign(holder.style, {
+        position: 'fixed', left: '-10000px', top: '0',
+        width: '186mm', background: '#FFFFFF', zIndex: '-1'
+      });
+      holder.appendChild(clone);
+      document.body.appendChild(holder);
+
+      const filename = docType === 'laporan'
+        ? `laporan-keuangan-${param}-rt02-rw03-pabuaran.pdf`
+        : 'surat-undangan-rt02-rw03-pabuaran.pdf';
+      try {
+        showToast('Sedang menyiapkan PDF A4 satu halaman...');
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const canvas = await window.html2canvas(clone, {
+          scale: 2, useCORS: true, backgroundColor: '#FFFFFF',
+          scrollX: 0, scrollY: 0, windowWidth: clone.scrollWidth,
+          windowHeight: clone.scrollHeight
+        });
+        const pdf = new window.jspdf.jsPDF({
+          orientation: 'portrait', unit: 'mm', format: 'a4', compress: true
+        });
+        const pageW = 210, pageH = 297;
+        const marginX = 12, marginY = 10;
+        const availableW = pageW - marginX * 2;
+        const availableH = pageH - marginY * 2;
+        const scale = Math.min(availableW / canvas.width, availableH / canvas.height);
+        const renderW = canvas.width * scale;
+        const renderH = canvas.height * scale;
+        const x = (pageW - renderW) / 2;
+        const y = marginY + Math.max(0, (availableH - renderH) / 2);
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.96), 'JPEG', x, y, renderW, renderH, undefined, 'FAST');
+        pdf.save(filename);
+        showToast('PDF A4 satu halaman berhasil dibuat.');
+      } catch (err) {
+        console.error('Ekspor PDF gagal:', err);
+        showToast(`Ekspor PDF gagal: ${err.message || 'Silakan coba lagi.'}`);
+      } finally { holder.remove(); }
+    }
+
+    // -------------------------------------------------------------------------
+    // J. LAPORAN KEUANGAN PER BULAN & PER TAHUN + KOP SURAT + TTD + PDF & PNG
+    // -------------------------------------------------------------------------
     async function exportDocumentPdf(docType, param) {
       const source = document.querySelector('#modalBackdrop .print-document');
       if (docType === 'surat') {
