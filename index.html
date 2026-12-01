@@ -1917,12 +1917,6 @@
       return `
         <div class="iuran-screen" style="display:flex;flex-direction:column;gap:12px;">
           <div class="flex items-center justify-between gap-2">
-              <div><p style="font-size:14px;font-weight:800;color:var(--deep-blue);">Kelola Periode Iuran</p><p style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;">Periode resmi diambil dari database, bukan daftar contoh.</p></div>
-              ${['super_admin','admin'].includes(currentDbRole) ? `<button type="button" onclick="openCreatePeriodeModal()" class="btn-primary" style="padding:8px 11px;font-size:11.5px;white-space:nowrap;">${svgIcon('plus',14)}<span>Buat Periode</span></button>` : ''}
-            </div>
-            <div id="periodeManagementList" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">${renderPeriodeManagementList()}</div>
-          </div>
-          <div class="flex items-center justify-between gap-2">
             <div>
               <h1 style="font-size:19px;font-weight:800;">Iuran Warga</h1>
               <p class="text-xs text-muted">${metrics.totalRumah} rumah aktif · target ${formatRp(metrics.target)}</p>
@@ -1931,6 +1925,12 @@
               ${svgIcon('plus', 15)}
               <span>Catat Bayar</span>
             </button>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+              <div><p style="font-size:14px;font-weight:800;color:var(--deep-blue);">Kelola Periode Iuran</p><p style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;">Periode resmi diambil dari database, bukan daftar contoh.</p></div>
+              ${['super_admin','admin'].includes(currentDbRole) ? `<button type="button" onclick="openCreatePeriodeModal()" class="btn-primary" style="padding:8px 11px;font-size:11.5px;white-space:nowrap;">${svgIcon('plus',14)}<span>Buat Periode</span></button>` : ''}
+            </div>
+            <div id="periodeManagementList" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">${renderPeriodeManagementList()}</div>
           </div>
 
           <div class="card" style="border:1px solid #BFDBFE;background:linear-gradient(135deg,#FFFFFF,#F4F8FF);">
