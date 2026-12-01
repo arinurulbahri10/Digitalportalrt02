@@ -357,6 +357,14 @@
       scrollbar-color: #CBD5E1 transparent;
     }
 
+    /* Halaman khusus Data Warga: biarkan daftar memanjang mengikuti halaman.
+       Scroll dilakukan pada halaman, bukan pada kotak daftar yang dibatasi 300px. */
+    .data-warga-screen .scroll-dropdown-body {
+      max-height: none;
+      overflow-y: visible;
+      overscroll-behavior: auto;
+    }
+
     .scroll-dropdown-body::-webkit-scrollbar {
       width: 5px;
     }
