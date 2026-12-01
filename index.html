@@ -4228,10 +4228,10 @@ function syncSheet(ss, name, headers, rows) {
 
             <div style="display:flex;justify-content:space-between;gap:12px;font-size:8.5pt;line-height:1.35;margin-bottom:9px;">
               <div style="min-width:0;">
-                <p>Nomor : 009/RT02-RW03/PBR/XI/2026</p>
+                <p>Nomor : 009/RT02-RW03/PBR/${new Date().getMonth()+1}/${new Date().getFullYear()}</p>
                 <p>Perihal : <strong>Undangan ${esc(ag.title)}</strong></p>
               </div>
-              <div style="text-align:right;white-space:nowrap;">Cibinong, 28 November 2026</div>
+              <div style="text-align:right;white-space:nowrap;">Cibinong, ${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</div>
             </div>
 
             <p style="margin-bottom:7px;">
@@ -4244,7 +4244,15 @@ function syncSheet(ss, name, headers, rows) {
               ${formatLetterText(ag.note, ag.title)}
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin-top:12px;break-inside:avoid;page-break-inside:avoid;">
+            <div style="margin:7px 0 9px 8px;font-size:9.5pt;line-height:1.4;">
+              <div style="display:grid;grid-template-columns:27mm 1fr;column-gap:2px;row-gap:1px;">
+                <span>Hari/Tanggal</span><span>: ${esc(ag.date || '……………………')}</span>
+                <span>Waktu</span><span>: ${esc(ag.time || '……………………')}</span>
+                <span>Tempat</span><span>: ${esc(ag.location || '……………………')}</span>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin-top:10px;break-inside:avoid;page-break-inside:avoid;">
               <div>
                 <p style="color:#475569;">Sekretaris,</p>
                 <p style="font-weight:800;margin-top:20px;text-decoration:underline;">${esc(cfg.sekretaris)}</p>
@@ -4331,6 +4339,37 @@ function syncSheet(ss, name, headers, rows) {
     // -------------------------------------------------------------------------
     async function exportDocumentPdf(docType, param) {
       const source = document.querySelector('#modalBackdrop .print-document');
+      if (docType === 'surat') {
+        const letter = document.querySelector('#modalBackdrop .print-document');
+        if (!letter) { showToast('Pratinjau surat belum siap diekspor.'); return; }
+        if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Mesin ekspor PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
+          return;
+        }
+        const holderLetter = document.createElement('div');
+        const cloneLetter = letter.cloneNode(true);
+        Object.assign(holderLetter.style,{position:'fixed',left:'-10000px',top:'0',width:'190mm',background:'#fff'});
+        Object.assign(cloneLetter.style,{width:'190mm',maxWidth:'190mm',minWidth:'190mm',padding:'7mm 8mm',margin:'0',border:'0',boxSizing:'border-box',fontSize:'9.5pt',lineHeight:'1.28'});
+        holderLetter.appendChild(cloneLetter);
+        document.body.appendChild(holderLetter);
+        try {
+          showToast('Menyiapkan surat PDF A4 satu halaman...');
+          await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          const canvasLetter=await window.html2canvas(cloneLetter,{scale:2,useCORS:true,backgroundColor:'#FFFFFF',windowWidth:cloneLetter.scrollWidth,windowHeight:cloneLetter.scrollHeight});
+          const pdfLetter=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+          const maxW=170, maxH=277;
+          const fit=Math.min(maxW/canvasLetter.width,maxH/canvasLetter.height);
+          const w=canvasLetter.width*fit, h=canvasLetter.height*fit;
+          pdfLetter.addImage(canvasLetter.toDataURL('image/jpeg',0.96),'JPEG',(210-w)/2,(297-h)/2,w,h,undefined,'FAST');
+          pdfLetter.save('surat-undangan-rt02-rw03-pabuaran.pdf');
+          showToast('Surat berhasil diekspor dalam satu halaman A4.');
+        } catch(err) {
+          console.error('Ekspor surat PDF gagal:',err);
+          showToast('Ekspor PDF gagal: '+(err.message||'Silakan coba lagi.'));
+        } finally { holderLetter.remove(); }
+        return;
+      }
+
       if (!source) { showToast('Dokumen belum siap diekspor.'); return; }
       if (typeof window.html2pdf !== 'function') {
         showToast('Mesin ekspor PDF belum termuat. Periksa koneksi internet lalu coba lagi.');
