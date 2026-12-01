@@ -359,7 +359,7 @@
 
     /* Halaman khusus Data Warga: biarkan daftar memanjang mengikuti halaman.
        Scroll dilakukan pada halaman, bukan pada kotak daftar yang dibatasi 300px. */
-    .data-warga-screen .scroll-dropdown-body {
+    .data-warga-screen .scroll-dropdown-body, .iuran-screen .scroll-dropdown-body {
       max-height: none;
       overflow-y: visible;
       overscroll-behavior: auto;
@@ -648,6 +648,7 @@
       .saldo-hero-card { padding: 24px; }
       .saldo-hero-card p[style*="font-size:26px"] { font-size: 32px !important; }
       .iuran-screen .scroll-dropdown-body, .lainnya-screen .scroll-dropdown-body, .data-warga-screen .scroll-dropdown-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+      .iuran-screen .scroll-dropdown-body { max-height: none; overflow-y: visible; }
       .kas-screen > div:last-child { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     }
 
@@ -928,22 +929,24 @@
         .map(p => String(p.tanggal_mulai || p.kode_periode || '').slice(0, 7));
       // Sertakan bulan yang memiliki transaksi kas, meskipun tidak ada periode iuran pada bulan tersebut.
       const ledgerMonthKeys = (appData.transactions || []).map(t => String(t.monthKey || '').slice(0, 7));
-      const monthKeys = [...new Set([...periodMonthKeys, ...ledgerMonthKeys])]
+      const plannedMonthKeys = [];
+      for (let year = 2027; year <= 2030; year++) {
+        for (let month = 1; month <= 12; month++) plannedMonthKeys.push(`${year}-${String(month).padStart(2, '0')}`);
+      }
+      const monthKeys = [...new Set([...plannedMonthKeys, ...periodMonthKeys, ...ledgerMonthKeys])]
         .filter(k => /^\d{4}-\d{2}$/.test(k))
-        .sort((a, b) => b.localeCompare(a));
-      // Jika database masih kosong, portal memulai kalender operasional pada Januari 2027.
-      if (!monthKeys.length) monthKeys.push('2027-01');
+        .sort((a, b) => a.localeCompare(b));
       MONTHS = monthKeys.map((key, index) => {
         const date = new Date(`${key}-01T00:00:00`);
         return {
           key,
           label: date.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' }),
           short: date.toLocaleDateString('id-ID', { month: 'short' }),
-          badge: key === '2027-01' ? 'Awal operasional' : (index === 0 ? 'Terbaru' : '')
+          badge: key === '2027-01' ? 'Awal operasional' : (index === MONTHS.length - 1 ? 'Terbaru' : '')
         };
       });
       const jan2027Index = MONTHS.findIndex(m => m.key === '2027-01');
-      if (jan2027Index >= 0 && !monthKeys.some(k => k > '2027-01')) ui.monthIdx = jan2027Index;
+      if (ui.monthIdx < 0 && jan2027Index >= 0) ui.monthIdx = jan2027Index;
       else ui.monthIdx = Math.min(Math.max(0, ui.monthIdx), Math.max(0, MONTHS.length - 1));
     }
 
@@ -958,10 +961,12 @@
     const ui = {
       currentUser: null,
       activeTab: 'beranda',
-      monthIdx: 0,
+      monthIdx: -1,
       barChartMode: 'month',
       donutChartMode: 'expense',
       iuranFilter: 'semua',
+      iuranView: 'daftar',
+      riwayatIuranSearch: '',
       iuranSearch: '',
       iuranDropdownOpen: true,
       kasSearch: '',
@@ -1813,21 +1818,31 @@
     }
 
     function renderRiwayatPembayaranIuran() {
-      const batches = [...(appData.pembayaranBatch || [])].sort((a,b) => new Date(b.tanggal_bayar || 0) - new Date(a.tanggal_bayar || 0));
+      const batches = [...(appData.pembayaranBatch || [])].sort((a,b) => new Date(b.tanggal_bayar || b.created_at || 0) - new Date(a.tanggal_bayar || a.created_at || 0));
       const details = appData.pembayaranBatchDetail || [];
       const bills = Object.fromEntries((appData.tagihanIuran || []).map(x => [String(x.id), x]));
       const families = Object.fromEntries((appData.wargaList || []).map(x => [String(x.id_kk), x]));
-      const rows = batches.slice(0, 30).map(batch => {
+      const periods = Object.fromEntries((appData.periodeIuran || []).map(x => [String(x.id), x]));
+      const q = (ui.riwayatIuranSearch || '').trim().toLowerCase();
+      const rows = batches.filter(batch => {
         const batchDetails = details.filter(x => Number(x.pembayaran_batch_id) === Number(batch.id));
         const bill = batchDetails.length ? bills[String(batchDetails[0].tagihan_iuran_id)] : null;
         const family = bill ? families[String(bill.id_kk)] : null;
+        const period = bill ? periods[String(bill.periode_iuran_id)] : null;
+        const periodLabel = period?.nama_periode || period?.kode_periode || '';
+        return !q || [batch.nomor_kwitansi, family?.nama, family?.blok, periodLabel, batch.metode_pembayaran].some(v => String(v || '').toLowerCase().includes(q));
+      }).map(batch => {
+        const batchDetails = details.filter(x => Number(x.pembayaran_batch_id) === Number(batch.id));
+        const bill = batchDetails.length ? bills[String(batchDetails[0].tagihan_iuran_id)] : null;
+        const family = bill ? families[String(bill.id_kk)] : null;
+        const period = bill ? periods[String(bill.periode_iuran_id)] : null;
         const canceled = batch.status_pembayaran === 'dibatalkan';
         const method = ({tunai:'Tunai',transfer:'Transfer',qris:'QRIS'})[batch.metode_pembayaran] || batch.metode_pembayaran || '—';
         const date = batch.tanggal_bayar ? new Date(batch.tanggal_bayar).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}) : '—';
         return `<div style="padding:11px 0;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div style="min-width:0;flex:1;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><b style="font-size:12px;">${esc(batch.nomor_kwitansi || `Pembayaran #${batch.id}`)}</b><span class="badge ${canceled?'badge-belum':'badge-lunas'}">${canceled?'Dibatalkan':'Tercatat'}</span></div>
-            <p style="font-size:11px;color:var(--text-secondary);margin-top:3px;">${esc(family ? `${family.blok} · ${family.nama}` : 'Data KK')} · ${date} · ${method}</p>
+            <p style="font-size:11px;color:var(--text-secondary);margin-top:3px;">${esc(family ? `${family.blok} · ${family.nama}` : 'Data KK')} · ${esc(period?.nama_periode || period?.kode_periode || 'Periode tidak tersedia')} · ${date} · ${method}</p>
             <p style="font-size:12px;font-weight:800;margin-top:3px;${canceled?'text-decoration:line-through;color:var(--text-muted);':''}">${formatRp(batch.total_nominal)}</p>
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;flex-shrink:0;">
@@ -1836,7 +1851,14 @@
           </div>
         </div>`;
       }).join('');
-      return `<div class="card"><div class="flex items-center justify-between gap-2"><div><p style="font-size:13px;font-weight:800;">Riwayat Pembayaran</p><p style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">Maksimal 30 pembayaran terbaru</p></div><span class="badge badge-blue">${batches.length} data</span></div>${rows || '<p style="font-size:12px;color:var(--text-muted);padding:14px 0;text-align:center;">Belum ada riwayat pembayaran.</p>'}</div>`;
+      return `<div class="card"><div class="flex items-center justify-between gap-2"><div><p style="font-size:13px;font-weight:800;">Seluruh Riwayat Pembayaran</p><p style="font-size:10.5px;color:var(--text-muted);margin-top:2px;">Menampilkan seluruh transaksi yang tersedia</p></div><span class="badge badge-blue">${batches.length} data</span></div><div style="position:relative;margin-top:12px;"><span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);">${svgIcon('search',15)}</span><input type="search" class="input-field" style="padding-left:36px;" placeholder="Cari nama, blok, kwitansi, periode..." value="${esc(ui.riwayatIuranSearch || '')}" oninput="ui.riwayatIuranSearch=this.value; renderApp();"></div>${rows || '<p style="font-size:12px;color:var(--text-muted);padding:14px 0;text-align:center;">Tidak ada riwayat pembayaran yang cocok.</p>'}</div>`;
+    }
+
+    function renderRiwayatPembayaranScreen() {
+      return `<div class="iuran-screen" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="flex items-center justify-between gap-2"><div><h1 style="font-size:19px;font-weight:800;">Riwayat Pembayaran</h1><p class="text-xs text-muted">Seluruh transaksi dari semua periode</p></div><button type="button" class="btn-outline-blue" style="padding:8px 12px;font-size:12px;" onclick="ui.iuranView='daftar'; renderApp(); window.scrollTo({top:0,behavior:'smooth'});">${svgIcon('chevronLeft',15)}<span>Kembali</span></button></div>
+        ${renderRiwayatPembayaranIuran()}
+      </div>`;
     }
 
     function openCancelBatchPaymentModal(batchId) {
@@ -1877,6 +1899,7 @@
     }
 
     function renderIuranScreen() {
+      if (ui.iuranView === 'riwayat') return renderRiwayatPembayaranScreen();
       const monthObj = getMonthObj();
       const metrics = getIuranMetrics(monthObj.key);
       const lunasFamilyIds = new Set(metrics.lunasList.map(w => String(w.id_kk)));
@@ -1893,8 +1916,7 @@
 
       return `
         <div class="iuran-screen" style="display:flex;flex-direction:column;gap:12px;">
-          <div class="card" style="border:1px solid #BFDBFE;background:linear-gradient(135deg,#FFFFFF,#F4F8FF);">
-            <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
               <div><p style="font-size:14px;font-weight:800;color:var(--deep-blue);">Kelola Periode Iuran</p><p style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;">Periode resmi diambil dari database, bukan daftar contoh.</p></div>
               ${['super_admin','admin'].includes(currentDbRole) ? `<button type="button" onclick="openCreatePeriodeModal()" class="btn-primary" style="padding:8px 11px;font-size:11.5px;white-space:nowrap;">${svgIcon('plus',14)}<span>Buat Periode</span></button>` : ''}
             </div>
@@ -1911,7 +1933,8 @@
             </button>
           </div>
 
-          <div class="month-bar">
+          <div class="card" style="border:1px solid #BFDBFE;background:linear-gradient(135deg,#FFFFFF,#F4F8FF);">
+            <div class="month-bar">
             <button type="button" class="icon-circle-btn" onclick="changeMonth(-1)">${svgIcon('chevronLeft', 16)}</button>
             <div class="flex items-center gap-2" style="font-weight:700;font-size:13px;">
               <span style="color:var(--royal-blue);">${svgIcon('calendar', 15)}</span>
@@ -1964,7 +1987,9 @@
             </div>
           </div>
 
-          ${renderRiwayatPembayaranIuran()}
+          <button type="button" class="card" style="width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:14px;" onclick="ui.iuranView='riwayat'; ui.riwayatIuranSearch=''; renderApp(); window.scrollTo({top:0,behavior:'smooth'});">
+            <span style="display:flex;align-items:center;gap:10px;"><span style="width:40px;height:40px;border-radius:12px;background:var(--blue-soft);color:var(--royal-blue);display:flex;align-items:center;justify-content:center;">${svgIcon('history',19)}</span><span><strong style="display:block;font-size:13px;">Riwayat Pembayaran</strong><small style="display:block;color:var(--text-muted);font-size:11px;margin-top:2px;">Lihat seluruh transaksi dari semua periode</small></span></span><span style="color:var(--royal-blue);">${svgIcon('chevronRight',17)}</span>
+          </button>
 
           <div style="position:relative;">
             <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);">${svgIcon('search', 16)}</span>
